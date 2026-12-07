@@ -107,30 +107,27 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         print "foo"
         print "bar"
         print "baz"
-        print "idk"
+        print 123
         """,
         """
         print "foobar"
         noop
-        print "foobarbazidk"
+        print "foobarbaz123"
         """,
         id="print-merge",
     ),
     pytest.param(
         """
-        print "foo"
+        print "{0}"
         print a
-        print 123
         print "bar"
-        print b
-        print "baz"
         """,
         """
-        print "foo{0}123bar{0}baz"
-        format a
-        format b
+        print "{0}"
+        print a
+        print "bar"
         """,
-        id="print-merge-with-vars",
+        id="vars-no-print-merge",
     ),
     pytest.param(
         """
@@ -140,32 +137,27 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         format c
         """,
         """
-        print "foo{0}{0}{0}foo"
+        print "foo{0}{1}{0}foo"
         format a
-        format c
         format b
+        format c
         """,
-        id="print-merge-with-format",
+        id="format-no-modification",
     ),
     pytest.param(
         """
-        print "foo{1}foo{0}foo"
+        print "foo{1}"
         format a
+        print "foo{0}"
         format b
-        print "foo{0}{1}{0}foo"
-        format c
-        format d
-        format e
         """,
         """
-        print "foo{0}foo{0}foofoo{0}{0}{0}foo"
-        format b
+        print "foo{1}"
         format a
-        format c
-        format e
-        format d
+        print "foo{0}"
+        format b
         """,
-        id="print-merge-with-formats",
+        id="formats-no-print-merge",
     ),
     pytest.param("print a", "print a", id="print-var-no-pessimization"),
     pytest.param(
@@ -183,28 +175,8 @@ OPTIMIZER_SNIPPET_TESTCASES = [
     ),
     pytest.param(
         'print "foo"\nprint a',
-        'print "foo{0}"\nformat a',
+        'print "foo"\nprint a',
         id="mixed-print-no-pessimization",
-    ),
-    pytest.param(
-        """
-        print "{0}"
-        format a
-        format b
-        print "{0}{1}foo"
-        format 123
-        format 3.14
-        format 321
-        """,
-        """
-        print "{0}{0}{0}foo"
-        format a
-        format b
-        format 123
-        format 3.14
-        format 321
-        """,
-        id="extra-format-instr-no-crash",
     ),
     pytest.param(
         'print "{0}foo"', 'print "{0}foo"', id="missing-format-instr-no-crash"

@@ -57,7 +57,7 @@ In the above example:
 
 You can use `-s` or `--stdout` to print the compiled mlog to stdout. This does not override or clash with the other outputs.
 
-You can use `-c` or `--copy` to copy the compiled mlog to clipboard. This does not override or clash with the other outputs. This option requires the optional dependency 'pyperclip'.
+You can use `-c` or `--copy` to copy the compiled mlog to clipboard. This does not override or clash with the other outputs. This option requires the clipboard dependency (currently 'pyperclip').
 
 You can use `--no-file` to disable the file output. This must be used with `-s`, `--stdout`, `-c`, or `--copy` otherwise the compiled program has nowhere to go.
 
