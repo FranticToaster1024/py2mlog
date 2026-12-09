@@ -50,7 +50,7 @@ def get_jump_target_name(instr: Instruction) -> str:
         raise CompilerError(
             CompilerErrorType.INTERNAL,
             None,
-            err="Called '_get_jump_target_name' with non-jump instruction.",
+            err="Called 'get_jump_target_name()' with non-jump instruction.",
         )
 
     if not isinstance(instr.args[0], LabelRef):

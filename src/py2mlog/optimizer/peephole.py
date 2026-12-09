@@ -350,3 +350,46 @@ def _simplify_ops(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
         new_instrs.append(instr)
 
     return tuple(new_instrs)
+
+
+# not really peephole but ¯\_(ツ)_/¯
+@_add_opt_func
+def _jump_threading(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
+    new_instrs: list[MlogItem | None] = list(instrs)
+    del instrs
+
+    for i, instr in enumerate(new_instrs):
+        if (
+            not isinstance(instr, Instruction)
+            or instr.type is not InstructionType.JUMP
+        ):
+            continue
+
+        label1 = Label(get_jump_target_name(instr))
+
+        next_instr_idx = new_instrs.index(label1) + 1
+        if next_instr_idx >= len(new_instrs):
+            continue
+
+        next_instr = new_instrs[next_instr_idx]
+        if (
+            not isinstance(next_instr, Instruction)
+            or next_instr.type is not InstructionType.JUMP
+        ):
+            continue
+
+        # jump l1 ...
+        # ...
+        # l1:
+        # jump l2 always
+        # ...
+        # l2:
+        if next_instr.suboperation is ConditionOpSuboperation.ALWAYS:
+            new_instrs[i] = Instruction(
+                InstructionType.JUMP,
+                instr.suboperation,
+                instr.selectable_args,
+                (next_instr.args[0], *instr.args[1:]),
+            )
+
+    return tuple(e for e in new_instrs if e is not None)

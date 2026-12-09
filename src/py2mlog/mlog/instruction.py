@@ -21,7 +21,7 @@ class Instruction:
     is_func_call_jump: bool = False
 
 
-@dataclass(frozen=True, eq=False)
+@dataclass(frozen=True)
 class Label:
     name: str
 

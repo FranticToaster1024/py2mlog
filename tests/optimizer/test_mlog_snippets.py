@@ -212,6 +212,36 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         """,
         id="remove-useless-instrs",
     ),
+    pytest.param(
+        """
+        # l3 so that dead code elimination
+        # doesn't delete the jump always
+        jump l3 equal foo true
+
+        jump l1 equal x true
+
+        noop
+        l1:
+        jump l2 always
+        l3:
+        noop
+        l2:
+        noop
+        """,
+        """
+        jump l3 equal foo true
+
+        jump l2 equal x true
+
+        noop
+        jump l2 always
+        l3:
+        noop
+        l2:
+        noop
+        """,
+        id="unconditional-jump-threading",
+    ),
 ]
 
 
