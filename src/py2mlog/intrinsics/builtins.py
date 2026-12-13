@@ -165,17 +165,13 @@ def _Color(  # noqa: N802
         return x
 
     if isinstance(x, MlogStringLiteral):
-        val = x.value[1:] if x.value[0] == "%" else x.value
+        val = x.value.removeprefix("%")
 
-        if all(s in hexdigits for s in val):
-            # why doesn't ruff flag these as magic values?
-            # 'RGB' and 'RGBA'
-            if len(val) in (3, 4):
-                # TODO: support shorthand hex color literals, possibly with a config
-                pass
-            # 'RRGGBB' and 'RRGGBBAA'
-            elif len(val) in (6, 8):
-                return MlogColorLiteral(val)
+        # 'RRGGBB' and 'RRGGBBAA'
+        # technically mindustry parses other lengths as well
+        # but they may cause confusion
+        if all(s in hexdigits for s in val) and len(val) in (6, 8):
+            return MlogColorLiteral(val)
 
         raise CompilerError(
             CompilerErrorType.SYNTAX,
@@ -183,12 +179,8 @@ def _Color(  # noqa: N802
             err="Invalid color literal",
         )
 
-    # i keep forgetting bool is subclass of int
     if isinstance(x.value, int):
-        if 0x000 <= x.value <= 0xFFFF:  # noqa: PLR2004
-            # TODO: support shorthand hex color literals, possibly with a config
-            pass
-        elif 0x000000 <= x.value <= 0xFFFFFFFF:  # noqa: PLR2004
+        if 0x000000 <= x.value <= 0xFFFFFFFF:  # noqa: PLR2004
             return MlogColorLiteral(f"{x.value:x}")
 
         raise CompilerError(

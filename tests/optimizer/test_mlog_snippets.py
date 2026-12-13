@@ -144,7 +144,7 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         print 0.0000001
         print 0.9999999
         """,
-        r"""
+        """
         print "01"
         """,
         id="check-print-merge-float-rounding",
