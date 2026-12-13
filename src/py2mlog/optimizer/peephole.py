@@ -15,6 +15,7 @@ from py2mlog.mlog.mlog_expressions import (
     MlogBoolLiteral,
     MlogExpr,
     MlogLiteral,
+    MlogNullLiteral,
     MlogNumberLiteral,
     MlogStringLiteral,
 )
@@ -409,7 +410,15 @@ _EPSILON = 0.000001
 _MIN_SIGNED_LONG = -(2**63)
 _MAX_SIGNED_LONG = 2**63 - 1
 
-type _Num = int | float
+type _Num = float
+
+
+# https://github.com/Anuken/Mindustry/blob/19a0f40d44514f4802a8b79770456e7e32e34da0/core/src/mindustry/logic/LVar.java#L56
+def _to_num(n: MlogLiteral) -> _Num:
+    if isinstance(n, MlogNumberLiteral):
+        return float(n.value) if math.isfinite(n.value) else 0.0
+
+    return math.nan if isinstance(n, MlogNullLiteral) else 1.0
 
 
 def _to_long(n: _Num) -> int:
@@ -435,12 +444,12 @@ def _jround(n: _Num) -> _Num:
     return float(Decimal(str(n)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
-type _PythonOpReturnValue = bool | int | float
-type _PythonOp = (
-    Callable[[_Num], _PythonOpReturnValue]
-    | Callable[[_Num, _Num], _PythonOpReturnValue]
+type _NumOpReturnValue = bool | int | float
+type _NumOp = (
+    Callable[[_Num], _NumOpReturnValue]
+    | Callable[[_Num, _Num], _NumOpReturnValue]
 )
-MLOG_TO_PY_OP_MAP: dict[OperationSuboperation, _PythonOp] = {
+_NUM_OP_MAP: dict[OperationSuboperation, _NumOp] = {
     OperationSuboperation.ADD: operator.add,
     OperationSuboperation.SUB: operator.sub,
     OperationSuboperation.MUL: operator.mul,
@@ -461,7 +470,8 @@ MLOG_TO_PY_OP_MAP: dict[OperationSuboperation, _PythonOp] = {
     OperationSuboperation.LESS_THAN_OR_EQ: operator.le,
     OperationSuboperation.GREATER_THAN: operator.gt,
     OperationSuboperation.GREATER_THAN_OR_EQ: operator.ge,
-    OperationSuboperation.STRICT_EQUAL: operator.eq,
+    # TODO: strictEqual
+    # OperationSuboperation.STRICT_EQUAL
     # bitwise ops
     OperationSuboperation.BITSHIFT_LEFT: lambda a, b: (
         # java bounds the shift count i think
@@ -517,24 +527,54 @@ MLOG_TO_PY_OP_MAP: dict[OperationSuboperation, _PythonOp] = {
 }
 
 
-def _apply_python_op(op: _PythonOp, *args: MlogNumberLiteral):
-    result = op(*(arg.value for arg in args))
+def _apply_num_op(op: _NumOp, *args: MlogLiteral):
+    result = op(*(_to_num(arg) for arg in args))
 
     if isinstance(result, int):
         result = _wrap_long(result)
 
-    return _python_op_return_value_to_mlog_expr(result)
+    return _convert_num_op_return_value(result)
 
 
-def _python_op_return_value_to_mlog_expr(val: _PythonOpReturnValue) -> MlogExpr:
+def _convert_num_op_return_value(
+    val: _NumOpReturnValue,
+) -> MlogExpr:
     if isinstance(val, bool):
         return MlogBoolLiteral(val)
 
-    return MlogNumberLiteral(val)
+    return MlogNumberLiteral(try_convert_float_to_equivalent_int(val))
+
+
+# mostly aesthetic since mlog variables are always doubles
+def try_convert_float_to_equivalent_int(n: float) -> int | float:
+    return int(n) if n == int(n) else n
+
+
+def _is_obj(n: MlogLiteral) -> bool:
+    """Mimics LVar's .isobj attribute."""
+    return not isinstance(n, MlogNumberLiteral)
+
+
+type _ObjOpReturnValue = MlogLiteral
+type _ObjOp = (
+    Callable[[MlogLiteral], _ObjOpReturnValue]
+    | Callable[[MlogLiteral, MlogLiteral], _ObjOpReturnValue]
+)
+_OBJ_OP_MAP: dict[OperationSuboperation, _ObjOp | None] = {
+    # TODO: equal and notEqual
+    # for accuracy reasons, keys must be present even if not implemented
+    OperationSuboperation.EQUAL: None,
+    OperationSuboperation.NOT_EQUAL: None,
+}
+
+
+def _apply_obj_op(op: _ObjOp, *args: MlogLiteral):
+    return op(*args)
 
 
 @_add_opt_func
-def _fold_constants(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
+def _op_fold_constants(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
+    """Fold constants for the operation ('op') function."""
     new_instrs = list(instrs)
     for i, instr in enumerate(instrs):
         if (
@@ -545,25 +585,39 @@ def _fold_constants(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
             continue
 
         args = instr.args[1:]
-        if not all(isinstance(arg, MlogNumberLiteral) for arg in args):
+        if not all(isinstance(arg, MlogLiteral) for arg in args):
             continue
-        args = cast("list[MlogNumberLiteral]", args)
-
-        python_op = MLOG_TO_PY_OP_MAP.get(instr.suboperation)
-        if python_op is None:
-            continue
+        args = cast("list[MlogLiteral]", args)
 
         try:
-            result = _apply_python_op(python_op, *args)
+            # https://github.com/Anuken/Mindustry/blob/19a0f40d44514f4802a8b79770456e7e32e34da0/core/src/mindustry/logic/LExecutor.java#L863
+
+            if len(args) == 1:
+                op = _NUM_OP_MAP.get(instr.suboperation)
+                if op is None:
+                    continue
+                result = _apply_num_op(op, *args)
+            else:
+                a, b = args
+
+                obj_op = _OBJ_OP_MAP.get(instr.suboperation, ...)
+                if obj_op is not ... and _is_obj(a) and _is_obj(b):
+                    if obj_op is None:
+                        continue
+                    result = _apply_obj_op(obj_op, a, b)
+                else:
+                    num_op = _NUM_OP_MAP.get(instr.suboperation)
+                    if num_op is None:
+                        continue
+                    result = _apply_num_op(num_op, a, b)
+
         except (ZeroDivisionError, OverflowError, ValueError):
             # some of them can probably be replaced with null
             # but whatever, these are edge cases anyway
             continue
 
-        new_instr = Instruction(
+        new_instrs[i] = Instruction(
             InstructionType.SET, None, (), (instr.args[0], result)
         )
-
-        new_instrs[i] = new_instr
 
     return tuple(new_instrs)

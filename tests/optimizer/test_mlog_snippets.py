@@ -245,13 +245,21 @@ OPTIMIZER_SNIPPET_TESTCASES = [
     pytest.param(
         """
         op add x 1 2
+        op add x 1 "foo"  # string coerced to num
         op div x 1 0
         op mod x -10 3  # ends up being float as a side effect of math.fmod()
+        op pow x 10 500
+        op log x 0
+        op equal x "foo" @copper
         """,
         """
         set x 3
+        set x 2
         op div x 1 0
-        set x -1.0
+        set x -1
+        op pow x 10 500
+        op log x 0
+        op equal x "foo" @copper
         """,
         id="constant-folding",
     ),
