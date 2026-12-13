@@ -81,7 +81,6 @@ from py2mlog.mlog.suboperations import (
     UnitControlSuboperation,
 )
 from py2mlog.optimizer.peephole import _remove_useless_end_and_wrap_labels  # pyright: ignore[reportPrivateUsage]
-from py2mlog.optimizer.utils import mlog_expr_as_print_str
 
 logger = logging.getLogger(__name__)
 
@@ -965,7 +964,7 @@ class Compiler:
                 ):
                     logger.warning(
                         "Calling 'print()' with non-string-literal for param 'sep'. "
-                        "This may incur high performance costs",
+                        "This may incur high performance costs.",
                     )
 
                 sep = self.compile_expr(kw.value)
@@ -983,32 +982,22 @@ class Compiler:
                     err=f"Unexpected kwarg '{kw.arg}' for 'print()'",
                 )
 
-        # idk i heard repeated string concat was slow
-        s: list[str] = []
         instrs: list[Instruction] = []
 
-        def _format_mlog_expr(e: MlogExpr) -> None:
-            print_str = mlog_expr_as_print_str(e)
-            if print_str is None:
-                s.append("{0}")
-                instrs.append(
-                    Instruction(InstructionType.FORMAT, None, (), (e,))
-                )
-
-            else:
-                s.append(print_str)
+        def _append_print_instr(arg: MlogExpr) -> None:
+            instrs.append(Instruction(InstructionType.PRINT, None, (), (arg,)))
 
         for i, arg in enumerate(func_call.args):
             # handling general case first which is a little silly
             # but the other case is a big block of code
             if not isinstance(arg, ast.JoinedStr):
                 compiled_arg = self.compile_expr(arg)
-                _format_mlog_expr(compiled_arg)
+                _append_print_instr(compiled_arg)
 
             else:
                 for value in arg.values:
                     if isinstance(value, ast.Constant):
-                        _format_mlog_expr(self._compile_const(value))
+                        _append_print_instr(self._compile_const(value))
                     elif isinstance(value, ast.FormattedValue):
                         if value.conversion != -1:
                             raise CompilerError(
@@ -1025,7 +1014,7 @@ class Compiler:
                                 '(e.g. f"{x:2f}", f"{x:05}")',
                             )
 
-                        _format_mlog_expr(self.compile_expr(value.value))
+                        _append_print_instr(self.compile_expr(value.value))
                     else:
                         raise CompilerError(
                             CompilerErrorType.SYNTAX,
@@ -1035,21 +1024,12 @@ class Compiler:
                         )
 
             if i < len(func_call.args) - 1:
-                _format_mlog_expr(sep)
+                _append_print_instr(sep)
 
-        _format_mlog_expr(end)
+        instrs.append(Instruction(InstructionType.PRINT, None, (), (end,)))
 
-        self.emitter.emit_items(
-            (
-                Instruction(
-                    InstructionType.PRINT,
-                    None,
-                    (),
-                    (MlogStringLiteral("".join(s)),),
-                ),
-                *instrs,
-            )
-        )
+        self.emitter.emit_items(instrs)
+
         if not isinstance(flush, MlogBoolLiteral) or flush.value:
             self.emitter.emit_instruction(
                 Instruction(InstructionType.PRINT_FLUSH, None, (), (flush,))
@@ -2197,11 +2177,11 @@ class Compiler:
                 InstructionType.PRINT,
                 None,
                 (),
-                (MlogStringLiteral("[red]AssertionError: {0}.[]"),),
+                (MlogStringLiteral("[red]AssertionError: "),),
             )
         )
         self.emitter.emit_instruction(
-            Instruction(InstructionType.FORMAT, None, (), (VAR_ERR_MSG,))
+            Instruction(InstructionType.PRINT, None, (), (VAR_ERR_MSG,))
         )
         self.emitter.emit_instruction(
             Instruction(InstructionType.STOP, None, (), ())

@@ -117,6 +117,39 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         id="print-merge",
     ),
     pytest.param(
+        r"""
+        print "A"
+        print " "
+        print 42
+        print " "
+        print 4.2
+        print " "
+        print true
+        print " "
+        print %ffffff
+        print " "
+        print @copper
+        print " "
+        print null
+        """,
+        r"""
+        print "A 42 4.2 1 "
+        print %ffffff
+        print " copper null"
+        """,
+        id="print-merge-literals",
+    ),
+    pytest.param(
+        """
+        print 0.0000001
+        print 0.9999999
+        """,
+        r"""
+        print "01"
+        """,
+        id="check-print-merge-float-rounding",
+    ),
+    pytest.param(
         """
         print "{0}"
         print a
