@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from math import isinf, isnan
 
 from py2mlog.compiler.error import CompilerError, CompilerErrorType
 from py2mlog.mlog.instruction import Instruction, Label, MlogItem
@@ -25,6 +26,13 @@ def arg_to_str(arg: MlogArg) -> str:
         case MlogStringLiteral(value):
             return f'"{value}"'
         case MlogNumberLiteral(value):
+            # https://github.com/Anuken/Mindustry/blob/19a0f40d44514f4802a8b79770456e7e32e34da0/core/src/mindustry/logic/LVar.java
+            # L131 and L87
+            # i could use 'not isfinite(value)'
+            # but this is more explicit imo
+            if isnan(value) or isinf(value):
+                return "null"
+
             return str(value)
         case MlogBoolLiteral(value):
             return "true" if value else "false"

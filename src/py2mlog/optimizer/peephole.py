@@ -1,12 +1,19 @@
 import logging
+import math
+import operator
 import re
 from collections import deque
 from collections.abc import Callable
+from ctypes import c_int64
+from decimal import ROUND_HALF_UP, Decimal
+from typing import cast
 
 from py2mlog.compiler.error import CompilerError, CompilerErrorType
 from py2mlog.mlog.instruction import Instruction, Label, MlogItem
 from py2mlog.mlog.instruction_types import InstructionType
 from py2mlog.mlog.mlog_expressions import (
+    MlogBoolLiteral,
+    MlogExpr,
     MlogLiteral,
     MlogNumberLiteral,
     MlogStringLiteral,
@@ -393,3 +400,170 @@ def _jump_threading(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
             )
 
     return tuple(e for e in new_instrs if e is not None)
+
+
+# this should be based on
+# https://github.com/Anuken/Mindustry/blob/master/core/src/mindustry/logic/LogicOp.java
+# 'long' here refers to java's long
+_EPSILON = 0.000001
+_MIN_SIGNED_LONG = -(2**63)
+_MAX_SIGNED_LONG = 2**63 - 1
+
+type _Num = int | float
+
+
+def _to_long(n: _Num) -> int:
+    """Mimics java long cast."""
+    if math.isnan(n):
+        return 0
+    return int(max(_MIN_SIGNED_LONG, min(_MAX_SIGNED_LONG, n)))
+
+
+def _wrap_long(n: int) -> int:
+    """Mimics java long overflow."""
+    return c_int64(n).value
+
+
+def _jround(n: _Num) -> _Num:
+    """Mimics java Math.round()."""
+    if math.isnan(n):
+        return 0
+
+    if math.isinf(n):
+        return _MAX_SIGNED_LONG if n > 0 else _MIN_SIGNED_LONG
+
+    return float(Decimal(str(n)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+type _PythonOpReturnValue = bool | int | float
+type _PythonOp = (
+    Callable[[_Num], _PythonOpReturnValue]
+    | Callable[[_Num, _Num], _PythonOpReturnValue]
+)
+MLOG_TO_PY_OP_MAP: dict[OperationSuboperation, _PythonOp] = {
+    OperationSuboperation.ADD: operator.add,
+    OperationSuboperation.SUB: operator.sub,
+    OperationSuboperation.MUL: operator.mul,
+    OperationSuboperation.DIV: operator.truediv,  # type: ignore
+    # 1 // 0.1 == 9.0, math.floor(1 / 0.1) == 10
+    OperationSuboperation.INTEGER_DIV: lambda a, b: math.floor(a / b),
+    OperationSuboperation.MOD: math.fmod,
+    # -1e-20 % 1 == 1.0, this gives 0.0
+    OperationSuboperation.TRUE_MOD: lambda a, b: math.fmod(
+        (math.fmod(a, b) + b), b
+    ),
+    OperationSuboperation.POW: operator.pow,  # type: ignore
+    # comparison ops
+    OperationSuboperation.EQUAL: lambda a, b: abs(a - b) < _EPSILON,
+    OperationSuboperation.NOT_EQUAL: lambda a, b: not abs(a - b) < _EPSILON,
+    OperationSuboperation.LOGICAL_AND: lambda a, b: a != 0 and b != 0,
+    OperationSuboperation.LESS_THAN: operator.lt,
+    OperationSuboperation.LESS_THAN_OR_EQ: operator.le,
+    OperationSuboperation.GREATER_THAN: operator.gt,
+    OperationSuboperation.GREATER_THAN_OR_EQ: operator.ge,
+    OperationSuboperation.STRICT_EQUAL: operator.eq,
+    # bitwise ops
+    OperationSuboperation.BITSHIFT_LEFT: lambda a, b: (
+        # java bounds the shift count i think
+        _to_long(a) << (_to_long(b) & 63)
+    ),
+    OperationSuboperation.BITSHIFT_RIGHT: lambda a, b: (
+        _to_long(a) >> (_to_long(b) & 63)
+    ),
+    OperationSuboperation.UNSIGNED_BITSHIFT_RIGHT: lambda a, b: (
+        (_to_long(a) & (2**64 - 1)) >> (_to_long(b) & 63)
+    ),
+    OperationSuboperation.BITWISE_OR: lambda a, b: _to_long(a) | _to_long(b),
+    OperationSuboperation.BITWISE_AND: lambda a, b: _to_long(a) & _to_long(b),
+    OperationSuboperation.BITWISE_XOR: lambda a, b: _to_long(a) ^ _to_long(b),
+    OperationSuboperation.BITWISE_NOT: lambda a: ~_to_long(a),
+    # remaining ops
+    OperationSuboperation.MAX: max,
+    OperationSuboperation.MIN: min,
+    OperationSuboperation.ANGLE: lambda x, y: (
+        math.degrees(math.atan2(y, x)) % 360
+    ),
+    # not an exact replica of
+    # https://github.com/Anuken/Arc/blob/2f367c89060e89f743982012fba27c932736b050/arc-core/src/arc/math/Angles.java#L23
+    # but i see no reason not to implement it this way
+    OperationSuboperation.ANGLE_DIFF: lambda a, b: min(
+        (a - b) % 360, (b - a) % 360
+    ),
+    # fix the number of args at 2, in case something goes wrong
+    OperationSuboperation.LEN: lambda x, y: math.hypot(x, y),
+    # no thanks im not implementing simplex noise
+    # OperationSuboperation.NOISE
+    OperationSuboperation.ABS: abs,
+    # preserve the sign of 0.0 and -0.0
+    OperationSuboperation.SIGN: lambda x: (
+        1.0 if x > 0.0 else (-1.0 if x < 0.0 else x)
+    ),
+    OperationSuboperation.LOG: lambda a: math.log(a),
+    OperationSuboperation.LOGN: lambda a, b: math.log(a, b),
+    OperationSuboperation.LOG10: math.log10,
+    OperationSuboperation.FLOOR: math.floor,
+    OperationSuboperation.CEIL: math.ceil,
+    OperationSuboperation.ROUND: _jround,
+    OperationSuboperation.SQRT: math.sqrt,
+    # idk if rand has a fixed seed
+    # and im not implementing java's prng either way
+    # OperationSuboperation.RAND
+    OperationSuboperation.SIN: lambda d: math.sin(math.radians(d)),
+    OperationSuboperation.COS: lambda d: math.cos(math.radians(d)),
+    OperationSuboperation.TAN: lambda d: math.tan(math.radians(d)),
+    OperationSuboperation.ASIN: lambda x: math.degrees(math.asin(x)),
+    OperationSuboperation.ACOS: lambda x: math.degrees(math.acos(x)),
+    OperationSuboperation.ATAN: lambda x: math.degrees(math.atan(x)),
+}
+
+
+def _apply_python_op(op: _PythonOp, *args: MlogNumberLiteral):
+    result = op(*(arg.value for arg in args))
+
+    if isinstance(result, int):
+        result = _wrap_long(result)
+
+    return _python_op_return_value_to_mlog_expr(result)
+
+
+def _python_op_return_value_to_mlog_expr(val: _PythonOpReturnValue) -> MlogExpr:
+    if isinstance(val, bool):
+        return MlogBoolLiteral(val)
+
+    return MlogNumberLiteral(val)
+
+
+@_add_opt_func
+def _fold_constants(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
+    new_instrs = list(instrs)
+    for i, instr in enumerate(instrs):
+        if (
+            not isinstance(instr, Instruction)
+            or instr.type is not InstructionType.OPERATION
+            or not isinstance(instr.suboperation, OperationSuboperation)
+        ):
+            continue
+
+        args = instr.args[1:]
+        if not all(isinstance(arg, MlogNumberLiteral) for arg in args):
+            continue
+        args = cast("list[MlogNumberLiteral]", args)
+
+        python_op = MLOG_TO_PY_OP_MAP.get(instr.suboperation)
+        if python_op is None:
+            continue
+
+        try:
+            result = _apply_python_op(python_op, *args)
+        except (ZeroDivisionError, OverflowError, ValueError):
+            # some of them can probably be replaced with null
+            # but whatever, these are edge cases anyway
+            continue
+
+        new_instr = Instruction(
+            InstructionType.SET, None, (), (instr.args[0], result)
+        )
+
+        new_instrs[i] = new_instr
+
+    return tuple(new_instrs)

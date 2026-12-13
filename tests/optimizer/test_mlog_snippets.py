@@ -34,7 +34,7 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         noop
         """,
         """
-        jump l2 notEqual x true
+        jump l2 notEqual x 1
         noop
         l2:
         noop
@@ -53,7 +53,7 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         set d 1
         """,
         """
-        jump l1 equal x true
+        jump l1 equal x 1
         set a 1
         jump l2 always
         l1:
@@ -73,7 +73,7 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         set c 1
         """,
         """
-        jump l1 equal x true
+        jump l1 equal x 1
         set a 1
         end
         l1:
@@ -91,7 +91,7 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         set c 1
         """,
         """
-        jump l1 equal x true
+        jump l1 equal x 1
         set a 1
         stop
         l1:
@@ -188,7 +188,7 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         set @counter @counter
         set x 1
         set x y
-        op add 0 1 1
+        op add 0 x 1
         op abs "abc" -5
         op add x 0 x
         op add x x 0
@@ -229,9 +229,9 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         noop
         """,
         """
-        jump l3 equal foo true
+        jump l3 equal foo 1
 
-        jump l2 equal x true
+        jump l2 equal x 1
 
         noop
         jump l2 always
@@ -241,6 +241,19 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         noop
         """,
         id="unconditional-jump-threading",
+    ),
+    pytest.param(
+        """
+        op add x 1 2
+        op div x 1 0
+        op mod x -10 3  # ends up being float as a side effect of math.fmod()
+        """,
+        """
+        set x 3
+        op div x 1 0
+        set x -1.0
+        """,
+        id="constant-folding",
     ),
 ]
 

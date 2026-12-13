@@ -70,13 +70,13 @@ See [FEATURES.md](doc/FEATURES.md).
 
 ## Things to note
 - **Do not** use any identifier prefixed with `__p2m`; they are reserved for the compiler.
-- Error messages can sometimes be inaccurate or misleading.
-- The compiler does not currently check and enforce the 1000 instruction mlog limit.
+- Preservation of mindustry floating-point math semantics is not guaranteed. (i.e. "fast math" is always enabled.)
+- Error messages may be inaccurate or misleading.
+- The compiler does not check or enforce the 1000 instruction mlog limit or the 500 jump instruction limit.
 
 
 ## WIP/To-do list
-- get rid of stupid "lying in intrinsic type hints to generate type stubs"
-- lookup instruction
+- get rid of "lying in intrinsic type hints to generate type stubs"
 - disallow accessing constant builtins in store context
 - avoid per-alias definitions in generated stub, mainly for functions with docstrings
 - more optimization
