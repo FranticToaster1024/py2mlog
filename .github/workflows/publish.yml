@@ -1,0 +1,61 @@
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+
+    - name: Check versions match
+      run: | 
+        python << 'EOF'
+        import os
+        import tomllib
+
+        ref_name = os.environ["GITHUB_REF_NAME"]
+        tag = ref_name.removeprefix("v")
+        with open("pyproject.toml", "rb") as f:
+          data = tomllib.load(f)
+          pkg_version = data["project"]["version"]
+          if tag != pkg_version:
+            raise SystemExit(f"Error: Tag '{ref_name}' ('{tag}') differs from pyproject.toml version '{pkg_version}'.")
+        EOF
+
+    - name: Install Hatch
+      run: pipx install hatch
+    
+    - name: Build
+      run: hatch build
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: dist
+        path: dist/
+
+  
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+
+    steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: dist
+        path: dist/
+    
+    - uses: pypa/gh-action-pypi-publish@release/v1
