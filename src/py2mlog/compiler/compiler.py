@@ -958,15 +958,6 @@ class Compiler:
         flush = MlogVar("message1")
         for kw in func_call.keywords:
             if kw.arg == "sep":
-                if (
-                    not isinstance(kw.value, ast.Constant)
-                    and len(func_call.args) > 3  # noqa: PLR2004
-                ):
-                    logger.warning(
-                        "Calling 'print()' with non-string-literal for param 'sep'. "
-                        "This may incur high performance costs.",
-                    )
-
                 sep = self.compile_expr(kw.value)
 
             elif kw.arg == "end":

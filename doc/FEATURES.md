@@ -40,7 +40,7 @@ else:
 ```
 
 
-`while` loops, `break`, `continue` and loop/`else` (these are also supported in `for` loops.):
+`while` loops, `break`, `continue` and loop/`else`:
 ```py
 while True:
     if y > 0:
@@ -78,7 +78,7 @@ for l in Env.links():
 ```
 
 
-For loops can be unrolled using the `unroll()` compiler directive. Unrolling while loops are not supported.
+For loops can be unrolled using the `unroll()` compiler directive. Unrolling while loops is not supported.
 ```py
 unroll("full")
 for i in range(1, 10, 2):
@@ -111,40 +111,17 @@ for l in Env.links():  # or on Env.links()
 `print()` with fstring support:
 ```py
 print("Hello World!")
-# compiled:
-# print "Hello World!\n"
-# printflush message1
 
 print("Hello", "World", sep=" !!", end="\n\n", flush=False)
-# flush is 'message1' by default
-# flush=True isn't a thing though,
-# you have to pass a flush target like 'message2'
-# notify, toast, etc. aren't supported yet
 
 foo = 42
 bar = 67
 print(f"{foo} + {bar} = {foo + bar}")
-# compiled:
-# op add __p2m_tmp0 foo bar
-# print "{0} + {0} = {0}\n"
-# format foo
-# format bar
-# format __p2m_tmp0
-# printflush message1
 
 print("You", "can", "chain", "any", "number", "of", "pos", "args!")
-# compiled:
-# print "You can chain any number of pos args!\n"
-# printflush message1
 
 foo = "\n"
 print("Non-literal", "separators", "are", "allowed!", sep=foo)
-# but they can get expensive quick!
-# print "Non-literal{0}separators{0}are{0}allowed!\n"
-# format foo
-# format foo
-# format foo
-# printflush message1
 ```
 
 
@@ -156,7 +133,7 @@ z = max(a, b)  # only 2 args for now unfortunately
 ```
 
 
-Most operation instructions. A few have been renamed due to ambiguity in a python context.
+Most operations (under the `op` instruction). A few have been renamed due to ambiguity in a python context.
 e.g. `op angle` is available as `vec_angle()`.
 Note that some python builtins may be shadowed.
 ```py
@@ -168,7 +145,7 @@ x = sqrt(16)
 ```
 
 
-Some mlog instructions:
+Miscellaneous mlog instructions not available through other APIs:
 ```py
 set_rate(5)  # setrate 5
 print_char(0x41)  # printchar 65
@@ -195,6 +172,7 @@ printflush message1
 
 Non-recursive custom function definitions.
 > **Note**: these functions **do not** use a call stack.
+> **Note**: function locals will persist across calls.
 ```py
 def is_odd(n):
     return n % 2 == 1
@@ -215,7 +193,7 @@ y = func(42)
 ```
 <!--these work quite beautifully but i have no idea why it works atp-->
 
-> **Note**: **Recursive functions are unsupported!** There is a very basic check in place, but it probably doesn't cover all cases.
+> **Note**: **Recursive functions are unsupported!** There is a basic check in place, but it probably doesn't cover all cases.
 
 
 Usage of the `global` keyword to read or write to global variables:
@@ -424,7 +402,7 @@ All control operations, through the `Control.*` namespace, as well as method cal
 ```py
 Control.enabled(reactor1, True)
 Control.enable(reactor1)  # equivalent to above
-Control.disable(reactor1)  # equivalent to 'Control.enabled(reactor1, False)
+Control.disable(reactor1)  # equivalent to 'Control.enabled(reactor1, False)'
 reactor1.disable()  # equivalent to above
 
 Control.shoot(foo, 100, 100, True)
@@ -432,12 +410,10 @@ Control.shoot(foo, 100, 100)  # default is True
 foo.shoot(100, 100)  # equivalent to above
 
 x = turret1.radar("enemy", "flying", order=1, key="max_health")
-
-...
 ```
 
 
-Reading and writing to `Mem.cell[i]` (i.e. same as pyndustric), as well as `Mem.read()` and `Mem.write()`.
+Reading and writing to `Mem.cell[i]` (just like pyndustric), as well as `Mem.read()` and `Mem.write()`.
 ```py
 Mem.cell1[0] = Mem.cell1[1] = 1
 
