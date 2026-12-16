@@ -9,6 +9,11 @@ version = "0.1.0"
 description = "A python to mindustry logic (mlog) compiler."
 readme = "README.md"
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE", "THIRD-PARTY-NOTICES" ]
+authors = [
+    { name="FranticToaster1024" },
+]
 dependencies = []
 
 
