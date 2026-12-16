@@ -81,9 +81,11 @@ class Senseable(ABC):
     heat_router: int
     slag_incinerator: int
     carbide_crucible: int
+    slag_centrifuge: int
     surge_crucible: int
     cyanogen_synthesizer: int
     phase_synthesizer: int
+    heat_reactor: int
     copper_wall: int
     copper_wall_large: int
     titanium_wall: int
@@ -102,6 +104,7 @@ class Senseable(ABC):
     scrap_wall_large: int
     scrap_wall_huge: int
     scrap_wall_gigantic: int
+    thruster: int
     beryllium_wall: int
     beryllium_wall_large: int
     tungsten_wall: int
@@ -118,9 +121,12 @@ class Senseable(ABC):
     overdrive_dome: int
     force_projector: int
     shock_mine: int
+    radar: int
     build_tower: int
     regen_projector: int
     shockwave_tower: int
+    shield_projector: int
+    large_shield_projector: int
     conveyor: int
     titanium_conveyor: int
     plastanium_conveyor: int
@@ -203,6 +209,7 @@ class Senseable(ABC):
     large_plasma_bore: int
     impact_drill: int
     eruption_drill: int
+    core_shard: int
     core_foundation: int
     core_nucleus: int
     core_bastion: int
@@ -273,6 +280,22 @@ class Senseable(ABC):
     large_constructor: int
     payload_loader: int
     payload_unloader: int
+    power_source: int
+    power_void: int
+    item_source: int
+    item_void: int
+    liquid_source: int
+    liquid_void: int
+    payload_source: int
+    payload_void: int
+    heat_source: int
+    target_dummy: int
+    illuminator: int
+    command_center: int
+    launch_pad: int
+    advanced_launch_pad: int
+    landing_pad: int
+    interplanetary_accelerator: int
     message: int
     switch: int
     micro_processor: int
@@ -286,6 +309,10 @@ class Senseable(ABC):
     canvas: int
     large_canvas: int
     reinforced_message: int
+    world_processor: int
+    world_cell: int
+    world_message: int
+    world_switch: int
     dagger: int
     mace: int
     fortress: int
@@ -744,11 +771,11 @@ class Env:
     heat_router: BuildingType
     slag_incinerator: BuildingType
     carbide_crucible: BuildingType
-    slag_centrifuge: Block
+    slag_centrifuge: BuildingType
     surge_crucible: BuildingType
     cyanogen_synthesizer: BuildingType
     phase_synthesizer: BuildingType
-    heat_reactor: Block
+    heat_reactor: BuildingType
     copper_wall: BuildingType
     copper_wall_large: BuildingType
     titanium_wall: BuildingType
@@ -767,7 +794,7 @@ class Env:
     scrap_wall_large: BuildingType
     scrap_wall_huge: BuildingType
     scrap_wall_gigantic: BuildingType
-    thruster: Block
+    thruster: BuildingType
     beryllium_wall: BuildingType
     beryllium_wall_large: BuildingType
     tungsten_wall: BuildingType
@@ -784,12 +811,12 @@ class Env:
     overdrive_dome: BuildingType
     force_projector: BuildingType
     shock_mine: BuildingType
-    radar: Block
+    radar: BuildingType
     build_tower: BuildingType
     regen_projector: BuildingType
     shockwave_tower: BuildingType
-    shield_projector: Block
-    large_shield_projector: Block
+    shield_projector: BuildingType
+    large_shield_projector: BuildingType
     conveyor: BuildingType
     titanium_conveyor: BuildingType
     plastanium_conveyor: BuildingType
@@ -872,7 +899,7 @@ class Env:
     large_plasma_bore: BuildingType
     impact_drill: BuildingType
     eruption_drill: BuildingType
-    core_shard: Block
+    core_shard: BuildingType
     core_foundation: BuildingType
     core_nucleus: BuildingType
     core_bastion: BuildingType
@@ -943,26 +970,26 @@ class Env:
     large_constructor: BuildingType
     payload_loader: BuildingType
     payload_unloader: BuildingType
-    power_source: Block
-    power_void: Block
-    item_source: Block
-    item_void: Block
-    liquid_source: Block
-    liquid_void: Block
-    payload_source: Block
-    payload_void: Block
-    heat_source: Block
-    target_dummy: Block
-    illuminator: Block
+    power_source: BuildingType
+    power_void: BuildingType
+    item_source: BuildingType
+    item_void: BuildingType
+    liquid_source: BuildingType
+    liquid_void: BuildingType
+    payload_source: BuildingType
+    payload_void: BuildingType
+    heat_source: BuildingType
+    target_dummy: BuildingType
+    illuminator: BuildingType
     legacy_mech_pad: Block
     legacy_unit_factory: Block
     legacy_unit_factory_air: Block
     legacy_unit_factory_ground: Block
-    command_center: Block
-    launch_pad: Block
-    advanced_launch_pad: Block
-    landing_pad: Block
-    interplanetary_accelerator: Block
+    command_center: BuildingType
+    launch_pad: BuildingType
+    advanced_launch_pad: BuildingType
+    landing_pad: BuildingType
+    interplanetary_accelerator: BuildingType
     message: BuildingType
     switch: BuildingType
     micro_processor: BuildingType
@@ -976,10 +1003,10 @@ class Env:
     canvas: BuildingType
     large_canvas: BuildingType
     reinforced_message: BuildingType
-    world_processor: Block
-    world_cell: Block
-    world_message: Block
-    world_switch: Block
+    world_processor: BuildingType
+    world_cell: BuildingType
+    world_message: BuildingType
+    world_switch: BuildingType
     derelict: Team
     sharded: Team
     crux: Team

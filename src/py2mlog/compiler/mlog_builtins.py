@@ -45,12 +45,12 @@ TEAM_MAP = {
 _block_data = (MIMEX_DATA_DIR / "mimex-blocks.txt").read_text(encoding="utf-8")
 BUILDING_MAP = {
     kebab_to_snake(s): MlogBuiltin(s)
-    for s, c in zip(
+    for s, i in zip(
         select_col(_block_data, "name"),
-        select_col(_block_data, "visibility"),
+        select_col(_block_data, "logicId"),
         strict=True,
     )
-    if c == "shown"  # close enough ig
+    if i != "-1"  # close enough ig
 }
 PAYLOADS = BUILDING_MAP | UNIT_MAP
 
