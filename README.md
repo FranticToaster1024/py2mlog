@@ -16,16 +16,16 @@ python -m venv .venv
 
 - With clipboard dependency (for copying output using CLI flags):
     ```sh
-    pip install "py2mlog[clipboard] @ git+https://github.com/FranticToaster1024/py2mlog.git"
+    pip install "py2mlog[clipboard] @ py2mlog"
     ```
 
 
 - Without clipboard dependency:
     ```sh
-    pip install "py2mlog @ git+https://github.com/FranticToaster1024/py2mlog.git"
+    pip install "py2mlog @ py2mlog"
     ```
 
-You could probably also use `pipx` or `uv`, but I'm not familiar with their CLIs.
+You could probably also use `pipx` or `uv` instead.
 
 
 ## Usage
@@ -53,7 +53,7 @@ py2mlog path/to/dir/ path/to/file.py path/to/other/file.py -o path/to/mlog/dir/ 
 In the above example:
 - `path/to/dir/` will compile to `path/to/mlog/dir/`,
 - `path/to/file.py` will compile to `file.mlog`,
-- and `path/to/other/file.py` will compile to `path/to/other/file.mlog`.
+- `path/to/other/file.py` will compile to `path/to/other/file.mlog`.
 
 You can use `-s` or `--stdout` to print the compiled mlog to stdout. This does not override or clash with the other outputs.
 
@@ -87,16 +87,17 @@ See [FEATURES.md](doc/FEATURES.md).
 
 
 ## AI assistance
-Some testcases in `tests/` were generated using AI tools and reviewed/rewritten by me.
-Additionally, AI assistance was used for configuration files (such as .github/workflows/ci.yml, pyproject.toml), and in some parts of the source code, such as [`func_utils.py`](src/py2mlog/compiler/func_utils.py) and [`script.js`](web/script.js). All source code was handwritten though.
+Some testcases in [`tests/`](tests/) were generated using AI tools and reviewed/rewritten by me. Parts of configuration files such as [`ci.yml`](.github/workflows/ci.yml), [`publish.yml`](.github/workflows/publish.yml) and [`pyproject.toml`](pyproject.toml) were also AI generated.
+
+Additionally, AI assistance was used in some parts of [`src/`](src/), such as [`func_utils.py`](src/py2mlog/compiler/func_utils.py) and [`script.js`](web/script.js), **but not direct AI generation.** All code in [`src/`](src/) is handwritten.
 
 
 ## Credits
-[mimex-data](https://github.com/cardillan/mimex-data) is the main source of data for stuff like mlog builtins, included in this repo as a submodule. I probably messed up here considering it has no license, so hey uh Cardillan if you want me to get rid of this I'm so sorry and feel free to let me know.
+[mimex-data](https://github.com/cardillan/mimex-data) is the main source of data for stuff like mlog builtins, included in this repo as a submodule. I probably messed up here considering it has no license, so hey uh Cardillan if you want me to get rid of this I'm so sorry and please do let me know.
 
 [pyodide](https://github.com/pyodide/pyodide) is used to run the py2mlog python package in a browser.
 
-[pyndustric](https://codeberg.org/Lonami/pyndustric) was the main inspiration for this project. It's really cool, you should check it out! Also much of the user-facing api is identical to pyndustric fOr CoMpAtIbIlItY rEaSoNs!
+[pyndustric](https://codeberg.org/Lonami/pyndustric) was the main inspiration for this project. It's really cool, you should check it out! Also much of the user-facing api is similar to pyndustric fOr CoMpAtIbIlItY rEaSoNs!
 
 [minpiler](https://github.com/neumond/minpiler) is really cool too!
 
