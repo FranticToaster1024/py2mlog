@@ -1272,7 +1272,7 @@ COMPILER_SNIPPET_TESTCASES = [
         result = get_value()
         """,
         (
-            "op add __p2m_func_scope_get_value.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_get_value.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_get_value.__p2m_func_ret_val",
             "end",
@@ -1292,7 +1292,7 @@ COMPILER_SNIPPET_TESTCASES = [
         (
             "set __p2m_func_scope_add.__p2m_func_arg_left 2",
             "set __p2m_func_scope_add.__p2m_func_arg_right 3",
-            "op add __p2m_func_scope_add.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_add.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_add.__p2m_func_ret_val",
             "end",
@@ -1315,7 +1315,7 @@ COMPILER_SNIPPET_TESTCASES = [
         (
             "set __p2m_func_scope_add.__p2m_func_arg_left 2",
             "set __p2m_func_scope_add.__p2m_func_arg_right 3",
-            "op add __p2m_func_scope_add.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_add.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_add.__p2m_func_ret_val",
             "end",
@@ -1336,7 +1336,7 @@ COMPILER_SNIPPET_TESTCASES = [
         """,
         (
             "op add __p2m_func_scope_double.__p2m_func_arg_value left right",
-            "op add __p2m_func_scope_double.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_double.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_double.__p2m_func_ret_val",
             "end",
@@ -1357,7 +1357,7 @@ COMPILER_SNIPPET_TESTCASES = [
         (
             "set __p2m_func_scope_add.__p2m_func_arg_left 2",
             "set __p2m_func_scope_add.__p2m_func_arg_right 3",
-            "op add __p2m_func_scope_add.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_add.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_add.__p2m_func_ret_val",
             "end",
@@ -1379,7 +1379,7 @@ COMPILER_SNIPPET_TESTCASES = [
         (
             "set __p2m_func_scope_add.__p2m_func_arg_left 2",
             "set __p2m_func_scope_add.__p2m_func_arg_right 3",
-            "op add __p2m_func_scope_add.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_add.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_add.__p2m_func_ret_val",
             "end",
@@ -1401,7 +1401,7 @@ COMPILER_SNIPPET_TESTCASES = [
         (
             "set __p2m_func_scope_add.__p2m_func_arg_left 2",
             "set __p2m_func_scope_add.__p2m_func_arg_right 3",
-            "op add __p2m_func_scope_add.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_add.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_add.__p2m_func_ret_val",
             "end",
@@ -1424,7 +1424,7 @@ COMPILER_SNIPPET_TESTCASES = [
         """,
         (
             "set a 1",
-            "op add __p2m_func_scope_assign.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_assign.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "end",
             "__p2m_label0:",
@@ -1445,7 +1445,7 @@ COMPILER_SNIPPET_TESTCASES = [
         """,
         (
             "set __p2m_func_scope_choose.__p2m_func_arg_condition condition",
-            "op add __p2m_func_scope_choose.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_choose.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_choose.__p2m_func_ret_val",
             "end",
@@ -1471,7 +1471,7 @@ COMPILER_SNIPPET_TESTCASES = [
         """,
         (
             "set __p2m_func_scope_choose.__p2m_func_arg_condition condition",
-            "op add __p2m_func_scope_choose.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_choose.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_choose.__p2m_func_ret_val",
             "end",
@@ -1492,7 +1492,7 @@ COMPILER_SNIPPET_TESTCASES = [
         result = return_nothing()
         """,
         (
-            "op add __p2m_func_scope_return_nothing.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_return_nothing.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_return_nothing.__p2m_func_ret_val",
             "end",
@@ -1512,7 +1512,7 @@ COMPILER_SNIPPET_TESTCASES = [
         result = return_early()
         """,
         (
-            "op add __p2m_func_scope_return_early.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_return_early.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_return_early.__p2m_func_ret_val",
             "end",
@@ -1530,7 +1530,7 @@ COMPILER_SNIPPET_TESTCASES = [
         result = implicit_return()
         """,
         (
-            "op add __p2m_func_scope_implicit_return.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_implicit_return.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_implicit_return.__p2m_func_ret_val",
             "end",
@@ -1552,7 +1552,7 @@ COMPILER_SNIPPET_TESTCASES = [
         result = outer()
         """,
         (
-            "op add __p2m_func_scope_outer.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_outer.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_outer.__p2m_func_ret_val",
             "end",
@@ -1560,7 +1560,7 @@ COMPILER_SNIPPET_TESTCASES = [
             "set __p2m_func_scope_outer.__p2m_func_scope_inner.__p2m_func_ret_val 123",
             "set @counter __p2m_func_scope_outer.__p2m_func_scope_inner.__p2m_func_ret_addr",
             "__p2m_label0:",
-            "op add __p2m_func_scope_outer.__p2m_func_scope_inner.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_outer.__p2m_func_scope_inner.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label1 always",
             "set __p2m_func_scope_outer.__p2m_func_ret_val "
             "__p2m_func_scope_outer.__p2m_func_scope_inner.__p2m_func_ret_val",
@@ -1579,11 +1579,11 @@ COMPILER_SNIPPET_TESTCASES = [
         """,
         (
             "set __p2m_func_scope_inner.__p2m_func_arg_value input_value",
-            "op add __p2m_func_scope_inner.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_inner.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label1 always",
             "set __p2m_func_scope_outer.__p2m_func_arg_value "
             "__p2m_func_scope_inner.__p2m_func_ret_val",
-            "op add __p2m_func_scope_outer.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_outer.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_outer.__p2m_func_ret_val",
             "end",
@@ -1609,7 +1609,7 @@ COMPILER_SNIPPET_TESTCASES = [
         y()
         """,
         (
-            "op add __p2m_func_scope_y.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_y.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label1 always",
             "end",
             "__p2m_label0:",
@@ -1619,7 +1619,7 @@ COMPILER_SNIPPET_TESTCASES = [
             "set __p2m_func_scope_x.__p2m_func_ret_val null",
             "set @counter __p2m_func_scope_x.__p2m_func_ret_addr",
             "__p2m_label1:",
-            "op add __p2m_func_scope_x.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_x.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set __p2m_func_scope_y.__p2m_func_ret_val null",
             "set @counter __p2m_func_scope_y.__p2m_func_ret_addr",
@@ -1707,7 +1707,7 @@ COMPILER_SNIPPET_TESTCASES = [
         """,
         (
             "set __p2m_func_scope_outer.__p2m_func_arg_value input_value",
-            "op add __p2m_func_scope_outer.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_outer.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "set result __p2m_func_scope_outer.__p2m_func_ret_val",
             "end",
@@ -1771,7 +1771,7 @@ COMPILER_SNIPPET_TESTCASES = [
         """,
         (
             "set x 0",
-            "op add __p2m_func_scope_inc.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_inc.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "op add x x 67",
             "set __p2m_tmp1 null",
@@ -1811,7 +1811,7 @@ COMPILER_SNIPPET_TESTCASES = [
         (
             "set x 42",
             "set __p2m_func_scope_func.__p2m_func_arg_x 67",
-            "op add __p2m_func_scope_func.__p2m_func_ret_addr @counter 2",
+            "op add __p2m_func_scope_func.__p2m_func_ret_addr @counter 1",
             "jump __p2m_label0 always",
             "print 67",
             r'print "\n"',

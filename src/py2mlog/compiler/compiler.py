@@ -930,7 +930,7 @@ class Compiler:
                 (
                     compiled_func.scoped_ret_addr,
                     MlogBuiltin("counter"),
-                    MlogNumberLiteral(2),
+                    MlogNumberLiteral(1),
                 ),
             )
         )
