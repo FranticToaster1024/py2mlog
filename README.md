@@ -14,15 +14,24 @@ python -m venv .venv
 .venv/Scripts/activate.bat  # or however you activate a venv in your shell
 ```
 
-- With clipboard dependency (for copying output using CLI flags):
+
+There are two options. I'd recommend the first option (from github) because py2mlog is still in its early stages where major bugfixes and changes are not uncommon, and releases can lag behind for weeks.
+- Latest code from github
     ```sh
-    pip install "py2mlog[clipboard] @ py2mlog"
+    python -m pip install "py2mlog @ git+https://github.com/FranticToaster1024/py2mlog.git"
+    ```
+    **OR**
+    ```sh
+    python -m pip install "py2mlog[clipboard] @ git+https://github.com/FranticToaster1024/py2mlog.git"
     ```
 
-
-- Without clipboard dependency:
+- **OR**, latest release from PyPI
     ```sh
-    pip install "py2mlog @ py2mlog"
+    python -m pip install py2mlog
+    ```
+    **OR**
+    ```sh
+    python -m pip install "py2mlog[clipboard]"
     ```
 
 You could probably also use `pipx` or `uv` instead.
