@@ -819,11 +819,11 @@ class Compiler:
             raise self._unsupported_expr_error(
                 func_call, " with non-identifier as target of attribute access"
             )
-        attr_target_name = func_call.func.value.id
+        attr_target = func_call.func.value
         func_name = func_call.func.attr
 
         intrinsic_namespace_func_map = (
-            intrinsics.NAMESPACES_NAME_TO_FUNC_MAP_MAP.get(attr_target_name)
+            intrinsics.NAMESPACES_NAME_TO_FUNC_MAP_MAP.get(attr_target.id)
         )
         if intrinsic_namespace_func_map is not None:
             func = intrinsic_namespace_func_map.get(func_name)
@@ -831,7 +831,7 @@ class Compiler:
                 raise CompilerError(
                     CompilerErrorType.BAD_CALL,
                     self._get_src_loc_from_node(func_call),
-                    err=f"unknown namespaced builtin '{attr_target_name}.{func_name}'",
+                    err=f"unknown namespaced builtin '{attr_target.id}.{func_name}'",
                 )
 
             return func
@@ -849,7 +849,7 @@ class Compiler:
         ) -> MlogExpr | tuple[MlogExpr, ...]:
             try:
                 return method(
-                    call_ctx, MlogVar(attr_target_name), *args, **kwargs
+                    call_ctx, self.compile_expr(attr_target), *args, **kwargs
                 )
 
             except TypeError as e:

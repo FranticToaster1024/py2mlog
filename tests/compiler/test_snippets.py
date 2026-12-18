@@ -1253,6 +1253,18 @@ COMPILER_SNIPPET_TESTCASES = [
         id="ifexp-to-branches",
     ),
     pytest.param(
+        "a = b if condition1 else (c if condition2 else d)",
+        (
+            "__p2m_label1:",
+            "jump __p2m_label0 equal condition1 false",
+            "set a b",
+            "jump __p2m_label1 always",
+            "__p2m_label0:",
+            "select a equal condition2 true c d",
+        ),
+        id="nested-ifexp",
+    ),
+    pytest.param(
         """
         def get_value():
             return 42
@@ -1880,18 +1892,6 @@ COMPILER_SNIPPET_TESTCASES = [
         id="global-keyword-redeclare-in-nested-scope",
     ),
     pytest.param(
-        "a = b if condition1 else (c if condition2 else d)",
-        (
-            "__p2m_label1:",
-            "jump __p2m_label0 equal condition1 false",
-            "set a b",
-            "jump __p2m_label1 always",
-            "__p2m_label0:",
-            "select a equal condition2 true c d",
-        ),
-        id="nested-ifexp",
-    ),
-    pytest.param(
         """
         a = Env.copper
         a = Env.water
@@ -2225,7 +2225,29 @@ COMPILER_SNIPPET_TESTCASES = [
             "getlink __p2m_tmp0 0",
             "sensor x __p2m_tmp0 @copper",
         ),
-        id="arbitrary-subscript-access",
+        id="arbitrary-attr-access",
+    ),
+    pytest.param(
+        """
+        @inline
+        def f():
+            l = Links[0]
+            l.disable()
+            x = l[foo]
+            x = l["copper"]
+            x = l.copper
+
+        f()
+        """,
+        (
+            "getlink __p2m_func_scope_f.l 0",
+            "control enabled __p2m_func_scope_f.l false",
+            "sensor __p2m_func_scope_f.x __p2m_func_scope_f.l __p2m_func_scope_f.foo",
+            "sensor __p2m_func_scope_f.x __p2m_func_scope_f.l @copper",
+            "sensor __p2m_func_scope_f.x __p2m_func_scope_f.l @copper",
+            "set __p2m_tmp0 null",
+        ),
+        id="method-subscript-attr-scoping",
     ),
     pytest.param(
         """
