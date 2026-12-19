@@ -24,12 +24,16 @@ from py2mlog.mlog.suboperations import (
     ConditionOpSuboperation,
     OperationSuboperation,
 )
-from py2mlog.optimizer.utils import get_jump_target_name, mlog_expr_as_print_str
+from py2mlog.optimizer.utils import (
+    Instructions,
+    get_jump_target_name,
+    mlog_expr_as_print_str,
+)
 
 logger = logging.getLogger(__name__)
 
 
-type _OptFunc = Callable[[tuple[MlogItem, ...]], tuple[MlogItem, ...]]
+type _OptFunc = Callable[[Instructions], Instructions]
 
 # thanks minpiler <3
 _opts: list[_OptFunc] = []
@@ -43,7 +47,7 @@ def _add_opt_func(f: _OptFunc) -> _OptFunc:
 type JumpLabelMap = dict[str, list[Instruction]]
 
 
-def peephole(instrs: tuple[MlogItem, ...], /) -> tuple[MlogItem, ...]:
+def peephole(instrs: Instructions) -> Instructions:
     for opt in _opts:
         instrs = opt(instrs)
 
@@ -52,7 +56,7 @@ def peephole(instrs: tuple[MlogItem, ...], /) -> tuple[MlogItem, ...]:
 
 # probably shitty time complexity
 @_add_opt_func
-def _merge_prints(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
+def _merge_prints(instrs: Instructions) -> Instructions:
     new_instrs: list[MlogItem | None] = list(instrs)
     del instrs
 
@@ -97,8 +101,8 @@ def _merge_prints(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
 
 @_add_opt_func
 def _remove_useless_end_and_wrap_labels(
-    instrs: tuple[MlogItem, ...],
-) -> tuple[MlogItem, ...]:
+    instrs: Instructions,
+) -> Instructions:
     new_instrs = deque(instrs)
 
     while new_instrs:
@@ -122,9 +126,7 @@ def _remove_useless_end_and_wrap_labels(
 
 
 @_add_opt_func
-def _simplify_adjacent_jumps(
-    instrs: tuple[MlogItem, ...], /
-) -> tuple[MlogItem, ...]:
+def _simplify_adjacent_jumps(instrs: Instructions) -> Instructions:
     jump_label_map = _generate_jump_label_map(instrs)
 
     new_instrs: list[MlogItem] = []
@@ -208,7 +210,7 @@ def _simplify_adjacent_jumps(
 
 
 def _generate_jump_label_map(
-    instrs: tuple[MlogItem, ...],
+    instrs: Instructions,
 ) -> JumpLabelMap:
     jump_label_map: JumpLabelMap = {}
 
@@ -245,8 +247,8 @@ def _generate_jump_label_map(
 
 @_add_opt_func
 def _remove_no_op_instrs(
-    instrs: tuple[MlogItem, ...],
-) -> tuple[MlogItem, ...]:
+    instrs: Instructions,
+) -> Instructions:
     """
     Does not remove literal 'noop' instructions for testing purposes.
     """
@@ -281,7 +283,7 @@ def _remove_no_op_instrs(
 
 
 @_add_opt_func
-def _simplify_ops(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
+def _simplify_ops(instrs: Instructions) -> Instructions:
     new_instrs: list[MlogItem] = []
 
     for instr in instrs:
@@ -362,7 +364,7 @@ def _simplify_ops(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
 
 # not really peephole but ¯\_(ツ)_/¯
 @_add_opt_func
-def _jump_threading(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
+def _jump_threading(instrs: Instructions) -> Instructions:
     new_instrs: list[MlogItem | None] = list(instrs)
     del instrs
 
@@ -573,7 +575,7 @@ def _apply_obj_op(op: _ObjOp, *args: MlogLiteral):
 
 
 @_add_opt_func
-def _op_fold_constants(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
+def _op_fold_constants(instrs: Instructions) -> Instructions:
     """Fold constants for the operation ('op') function."""
     new_instrs = list(instrs)
     for i, instr in enumerate(instrs):

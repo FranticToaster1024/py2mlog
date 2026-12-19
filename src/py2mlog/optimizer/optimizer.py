@@ -5,6 +5,7 @@ from py2mlog.mlog.instruction import Instruction, MlogItem
 from py2mlog.mlog.mlog_expressions import MlogBoolLiteral, MlogNumberLiteral
 from py2mlog.optimizer.dead_code_elimination import dead_code_elimination
 from py2mlog.optimizer.peephole import peephole
+from py2mlog.optimizer.utils import Instructions
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ def optimize(
         if len(instrs) == last_len:
             logger.debug(
                 "Ended optimizer after %s iterations "
-                "(no instructions removed in last iteration).",
+                "(no instructions removed in this iteration).",
                 i + 1,
             )
 
@@ -42,9 +43,7 @@ def optimize(
     return list(instrs)
 
 
-def _replace_bool_with_int(
-    instrs: tuple[MlogItem, ...],
-) -> tuple[MlogItem, ...]:
+def _replace_bool_with_int(instrs: Instructions) -> Instructions:
     new_instrs: list[MlogItem] = []
 
     for instr in instrs:

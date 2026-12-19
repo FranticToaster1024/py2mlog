@@ -7,8 +7,8 @@ from py2mlog.__main__ import main
 
 
 def test_compile(tmp_path: Path):
-    src = "x = 10"
-    mlog = "set x 10"
+    src = 'print_raw("Hello World!")'
+    mlog = 'print "Hello World!"'
 
     src_path = tmp_path / "src.py"
     out_path = tmp_path / "out.mlog"

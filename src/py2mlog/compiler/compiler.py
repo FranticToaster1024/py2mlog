@@ -2179,6 +2179,7 @@ class Compiler:
                     MlogBuiltin("counter"),
                     MlogVar(self._get_scope_str(NAME_FUNC_RET_ADDR)),
                 ),
+                is_func_call_ret=True,
             )
         )
 
