@@ -44,58 +44,58 @@ OPTIMIZER_SNIPPET_TESTCASES = [
     pytest.param(
         """
         jump l1 equal x true
-        set a 1
+        noop
         jump l2 always
-        set b 1
+        noop
         l1:
-        set c 1
+        noop
         l2:
-        set d 1
+        noop
         """,
         """
         jump l1 equal x 1
-        set a 1
+        noop
         jump l2 always
         l1:
-        set c 1
+        noop
         l2:
-        set d 1
+        noop
+        """,
+        id="unreachable-code-after-jump-always",
+    ),
+    pytest.param(
+        """
+        jump l1 equal x true
+        noop
+        end
+        noop
+        l1:
+        noop
+        """,
+        """
+        jump l1 equal x 1
+        noop
+        end
+        l1:
+        noop
         """,
         id="unreachable-code-after-end",
     ),
     pytest.param(
         """
         jump l1 equal x true
-        set a 1
-        end
-        set b 1
+        noop
+        stop
+        noop
         l1:
-        set c 1
+        noop
         """,
         """
         jump l1 equal x 1
-        set a 1
-        end
-        l1:
-        set c 1
-        """,
-        id="unreachable-code-after-end",
-    ),
-    pytest.param(
-        """
-        jump l1 equal x true
-        set a 1
-        stop
-        set b 1
-        l1:
-        set c 1
-        """,
-        """
-        jump l1 equal x 1
-        set a 1
+        noop
         stop
         l1:
-        set c 1
+        noop
         """,
         id="unreachable-code-after-stop",
     ),
@@ -216,34 +216,64 @@ OPTIMIZER_SNIPPET_TESTCASES = [
     ),
     pytest.param(
         """
+        # guh i have to add 'print x' everywhere
+        # so that useless assignments are not removed
         set 1 2
         set x x
+            print x
         set @counter @counter
         set x 1
+            print x
         set x y
+            print x
         op add 0 x 1
         op abs "abc" -5
         op add x 0 x
+            print x
         op add x x 0
+            print x
         op sub x x 0
+            print x
         op mul x x 1
+            print x
         op mul x 1 x
+            print x
         op div x x 1
+            print x
         op idiv x x 1
+            print x
         op add x y 1
+            print x
         op sub x 0 x
+            print x
         op mul x y 2
+            print x
         op div x 1 y
+            print x
         """,
         """
+        print x
         set x 1
+        print x
         set x y
+        print x
+        print x
+        print x
+        print x
+        print x
+        print x
+        print x
+        print x
         op add x y 1
+        print x
         op sub x 0 x
+        print x
         op mul x y 2
+        print x
         op div x 1 y
+        print x
         """,
-        id="remove-useless-instrs",
+        id="remove-no-op-instrs",
     ),
     pytest.param(
         """
@@ -278,21 +308,35 @@ OPTIMIZER_SNIPPET_TESTCASES = [
     pytest.param(
         """
         op add x 1 2
+            print x
         op add x 1 "foo"  # string coerced to num
+            print x
         op div x 1 0
+            print x
         op mod x -10 3  # ends up being float as a side effect of math.fmod()
+            print x
         op pow x 10 500
+            print x
         op log x 0
+            print x
         op equal x "foo" @copper
+            print x
         """,
         """
         set x 3
+        print x
         set x 2
+        print x
         op div x 1 0
+        print x
         set x -1
+        print x
         op pow x 10 500
+        print x
         op log x 0
+        print x
         op equal x "foo" @copper
+        print x
         """,
         id="constant-folding",
     ),

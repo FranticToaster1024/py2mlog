@@ -1,6 +1,6 @@
 from py2mlog.compiler.error import CompilerError, CompilerErrorType
 from py2mlog.mlog import codegen
-from py2mlog.mlog.instruction import Instruction
+from py2mlog.mlog.instruction import Instruction, MlogItem
 from py2mlog.mlog.instruction_types import InstructionType
 from py2mlog.mlog.mlog_expressions import (
     LabelRef,
@@ -12,6 +12,9 @@ from py2mlog.mlog.mlog_expressions import (
     MlogStringLiteral,
     MlogVar,
 )
+
+type Instructions = tuple[MlogItem, ...]
+
 
 # https://github.com/Anuken/Mindustry/blob/19a0f40d44514f4802a8b79770456e7e32e34da0/core/src/mindustry/logic/LExecutor.java#L1072
 PRINT_FLOAT_EPSILON = 0.00001

@@ -1,11 +1,16 @@
 from collections.abc import Callable
 
-from py2mlog.mlog.instruction import Instruction, Label, MlogItem
-from py2mlog.mlog.instruction_types import InstructionType
-from py2mlog.mlog.suboperations import ConditionOpSuboperation
-from py2mlog.optimizer.utils import get_jump_target_name
+from py2mlog.mlog.instruction import Instruction, MlogItem
+from py2mlog.mlog.mlog_store_ctx_indexes import get_store_ctx_indexes
+from py2mlog.optimizer.data_flow_analysis.basic_block import (
+    parse_to_live_basic_blocks,
+)
+from py2mlog.optimizer.data_flow_analysis.liveness_analysis import (
+    run_liveness_analysis,
+)
+from py2mlog.optimizer.utils import Instructions
 
-type _OptFunc = Callable[[tuple[MlogItem, ...]], tuple[MlogItem, ...]]
+type _OptFunc = Callable[[Instructions], Instructions]
 
 _opts: list[_OptFunc] = []
 
@@ -15,9 +20,7 @@ def _add_opt_func(f: _OptFunc) -> _OptFunc:
     return f
 
 
-def dead_code_elimination(
-    instrs: tuple[MlogItem, ...], /
-) -> tuple[MlogItem, ...]:
+def dead_code_elimination(instrs: Instructions) -> Instructions:
     for opt in _opts:
         instrs = opt(instrs)
 
@@ -25,64 +28,40 @@ def dead_code_elimination(
 
 
 @_add_opt_func
-def _remove_unreachable_code_after_end_or_stop(
-    instrs: tuple[MlogItem, ...], /
-) -> tuple[MlogItem, ...]:
+def _remove_unreachable_code(
+    instrs: Instructions,
+) -> Instructions:
+    blocks = parse_to_live_basic_blocks(instrs)
+    if blocks is None:
+        return instrs
+
     new_instrs: list[MlogItem] = []
+    for block in blocks:
+        if block.label:
+            new_instrs.append(block.label)
 
-    i = 0
-    while i < len(instrs):
-        instr = instrs[i]
-        if isinstance(instr, Instruction) and instr.type in (
-            InstructionType.END,
-            InstructionType.STOP,
-        ):
-            new_instrs.append(instr)
-            i += 1
-            while i < len(instrs) and not isinstance(instrs[i], Label):
-                i += 1
-            continue
-
-        new_instrs.append(instr)
-        i += 1
+        new_instrs.extend(block.instrs)
 
     return tuple(new_instrs)
 
 
 @_add_opt_func
-def _remove_unreachable_code_after_jump_always(
-    instrs: tuple[MlogItem, ...],
-) -> tuple[MlogItem, ...]:
+def _remove_useless_store(instrs: Instructions) -> Instructions:
+    live_vars_after_table = run_liveness_analysis(instrs)
+
+    if live_vars_after_table is None:
+        return instrs
+
     new_instrs: list[MlogItem | None] = list(instrs)
 
-    curr_labels: set[str] = set()
-    # jump label always
-    # deadcode
-    # deadcode
-    # otherlabel:
-    # not deadcode
-    # label:
-    earliest_open_jump_always_lineno: int | None = None
+    for i, (instr, live_vars_after) in enumerate(live_vars_after_table):
+        if not isinstance(instr, Instruction):
+            continue
 
-    for i, instr in enumerate(instrs):
-        if isinstance(instr, Label):
-            curr_labels.add(instr.name)
-
-            if earliest_open_jump_always_lineno is not None:
-                for j in range(earliest_open_jump_always_lineno + 1, i):
-                    new_instrs[j] = None
-
-                earliest_open_jump_always_lineno = None
-
-        elif instr.type == InstructionType.JUMP:
-            label_name = get_jump_target_name(instr)
-
-            if (
-                label_name not in curr_labels
-                and instr.suboperation == ConditionOpSuboperation.ALWAYS
-                and earliest_open_jump_always_lineno is None
-                and not instr.is_func_call_jump
-            ):
-                earliest_open_jump_always_lineno = i
+        store_ctx_indexes = get_store_ctx_indexes(instr)
+        if store_ctx_indexes and not any(
+            instr.args[i] in live_vars_after for i in store_ctx_indexes
+        ):
+            new_instrs[i] = None
 
     return tuple(e for e in new_instrs if e is not None)

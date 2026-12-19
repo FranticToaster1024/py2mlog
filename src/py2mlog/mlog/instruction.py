@@ -6,7 +6,7 @@ from py2mlog.mlog.selectable_params import SelectableParam
 from py2mlog.mlog.suboperations import Suboperation
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, eq=False)
 class Instruction:
     """
     Represent a single mlog instruction (including arguments).
@@ -19,6 +19,7 @@ class Instruction:
 
     # metadata
     is_func_call_jump: bool = False
+    is_func_call_ret: bool = False
 
 
 @dataclass(frozen=True)

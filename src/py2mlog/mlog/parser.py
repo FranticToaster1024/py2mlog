@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from py2mlog.mlog.selectable_params import SelectableParam
 
 
-def str_to_arg(s: str) -> MlogExpr:
+def _str_to_arg(s: str) -> MlogExpr:
     if s.startswith('"') and s.endswith('"'):
         return MlogStringLiteral(s.removeprefix('"').removesuffix('"'))
     if s.startswith("@"):
@@ -259,7 +259,7 @@ def parse_mlog(src: str, _src_loc: SourceLocation) -> list[MlogItem]:
                     except ValueError:
                         sel_param_end = True
 
-                args.append(str_to_arg(token))
+                args.append(_str_to_arg(token))
 
         else:
             if len(tokens) != len(param_order):
@@ -293,7 +293,7 @@ def parse_mlog(src: str, _src_loc: SourceLocation) -> list[MlogItem]:
                     sel_param_idx += 1
 
                 elif param_type == ParamType.VAR:
-                    args.append(str_to_arg(token))
+                    args.append(_str_to_arg(token))
                 elif param_type == ParamType.LABEL_REF:
                     try:
                         args.append(MlogNumberLiteral(int(token)))
