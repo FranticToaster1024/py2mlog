@@ -1,5 +1,5 @@
+import dataclasses
 from collections.abc import Iterable
-from dataclasses import dataclass
 
 from py2mlog.compiler.error import CompilerError, CompilerErrorType
 from py2mlog.compiler.mimex_utils import MIMEX_DATA_DIR, select_col
@@ -24,7 +24,7 @@ from py2mlog.mlog.suboperations import (
 )
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class InstrArgShape:
     subop: type[Suboperation] | None
     sel_params: tuple[type[SelectableParam], ...]
@@ -258,11 +258,8 @@ class Emitter:
                 tgt_label = self.new_label()
                 label_insert_indexes[tgt_lineno] = tgt_label
 
-            self.instructions[i] = Instruction(
-                InstructionType.JUMP,
-                instr.suboperation,
-                instr.selectable_args,
-                (tgt_label[1], *instr.args[1:]),
+            self.instructions[i] = dataclasses.replace(
+                instr, args=(tgt_label[1], *instr.args[1:])
             )
 
         new_instructions: list[MlogItem] = []

@@ -1,3 +1,4 @@
+import dataclasses
 import logging
 import math
 import operator
@@ -142,6 +143,7 @@ def _simplify_adjacent_jumps(
         if (
             isinstance(instr, Instruction)
             and instr.type is InstructionType.JUMP
+            and not instr.is_func_call_jump
         ):
             # mostly to please the type checker
             if not isinstance(instr.suboperation, ConditionOpSuboperation):
@@ -180,7 +182,8 @@ def _simplify_adjacent_jumps(
                     and isinstance(next_instr, Instruction)
                     and next_instr.type is InstructionType.JUMP
                     and next_instr.suboperation
-                    == ConditionOpSuboperation.ALWAYS
+                    is ConditionOpSuboperation.ALWAYS
+                    and not next_instr.is_func_call_jump
                 ):
                     # wow nice naming convention
                     next_next_i = next_i + 1
@@ -393,11 +396,9 @@ def _jump_threading(instrs: tuple[MlogItem, ...]) -> tuple[MlogItem, ...]:
         # ...
         # l2:
         if next_instr.suboperation is ConditionOpSuboperation.ALWAYS:
-            new_instrs[i] = Instruction(
-                InstructionType.JUMP,
-                instr.suboperation,
-                instr.selectable_args,
-                (next_instr.args[0], *instr.args[1:]),
+            new_instrs[i] = dataclasses.replace(
+                instr,
+                args=(next_instr.args[0], *instr.args[1:]),
             )
 
     return tuple(e for e in new_instrs if e is not None)
