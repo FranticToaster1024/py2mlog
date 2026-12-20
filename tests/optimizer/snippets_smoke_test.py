@@ -6,12 +6,25 @@ import pytest
 from py2mlog.api import compile_src_to_mlog
 from tests.compiler.test_snippets import COMPILER_SNIPPET_TESTCASES
 
+_OPTIMIZER_SNIPPET_SMOKE_TEST_TESTCASES = [
+    pytest.param(
+        """
+        noop
+        stop
+        """,
+        id="start-block-no-parent",
+    ),
+]
+
 
 @pytest.mark.parametrize(
     "src",
     [
-        pytest.param(t.values[0], marks=t.marks, id=t.id)
-        for t in COMPILER_SNIPPET_TESTCASES
+        *[
+            pytest.param(t.values[0], marks=t.marks, id=t.id)
+            for t in COMPILER_SNIPPET_TESTCASES
+        ],
+        *_OPTIMIZER_SNIPPET_SMOKE_TEST_TESTCASES,
     ],
 )
 def test_snippets(src: str, caplog: pytest.LogCaptureFixture) -> None:

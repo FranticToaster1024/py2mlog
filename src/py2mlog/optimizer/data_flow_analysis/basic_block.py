@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import deque
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self, overload
 
 from py2mlog.compiler.error import CompilerError, CompilerErrorType
 from py2mlog.mlog.instruction import Instruction, Label
@@ -14,81 +14,58 @@ if TYPE_CHECKING:
     from py2mlog.optimizer.utils import Instructions
 
 
+class _Deferred[T]:
+    def __set_name__(self, _: type[BasicBlock], name: str) -> None:
+        self.public_name = name
+        self.private_name = f"_{name}"
+
+    @overload
+    def __get__(self, obj: None, _: type[BasicBlock]) -> Self: ...
+    @overload
+    def __get__(
+        self, obj: BasicBlock, _: type[BasicBlock] | None = None
+    ) -> T: ...
+
+    def __get__(
+        self, obj: BasicBlock | None, _: type[BasicBlock] | None = None
+    ) -> Self | T:
+        if obj is None:
+            return self
+
+        if not hasattr(obj, self.private_name):
+            raise CompilerError(
+                CompilerErrorType.INTERNAL,
+                None,
+                err=f"Attempted to access attribute '{self.public_name}' before setting it",
+            )
+
+        return getattr(obj, self.private_name)
+
+    def __set__(self, obj: BasicBlock, value: T) -> None:
+        if hasattr(obj, self.private_name):
+            raise CompilerError(
+                CompilerErrorType.INTERNAL,
+                None,
+                err=f"Attempted to set attribute '{self.public_name}' multiple times",
+            )
+
+        setattr(obj, self.private_name, value)
+
+
 class BasicBlock:
-    def __init__(self, label: Label | None = None):
-        self._children: tuple[BasicBlock, ...] = ()
+    parents = _Deferred[tuple[Self, ...]]()
+    children = _Deferred[tuple[Self, ...]]()
 
-        self._instrs: tuple[Instruction, ...] = ()
+    instrs = _Deferred[tuple[Instruction, ...]]()
 
-        self._label: Label | None = label
+    id = _Deferred[int]()
 
-        self._id: int | None = None
-        self._is_set = False
-
-    def set(
-        self, instrs: tuple[Instruction, ...], id_: int, *children: BasicBlock
-    ) -> None:
-        """Finalise fields. Can only be called once."""
-        if self._is_set:
-            raise CompilerError(
-                CompilerErrorType.INTERNAL,
-                None,
-                err="Called '.set()' on BasicBlock multiple times.",
-            )
-        self._is_set = True
-
-        self._id = id_
-        self._instrs = instrs
-        self._children = children
-
-    @property
-    def id(self) -> int:
-        if not self._is_set or self._id is None:
-            raise CompilerError(
-                CompilerErrorType.INTERNAL,
-                None,
-                err="Accessed '.id' on BasicBlock before finalizing values with '.set()'.",
-            )
-
-        return self._id
+    def __init__(self, *, label: Label | None = None) -> None:
+        self._label = label
 
     @property
     def label(self) -> Label | None:
-        # label is set in __init__ not .set()
-        # so we don't need to check ._is_set
         return self._label
-
-    @property
-    def instrs(self) -> tuple[Instruction, ...]:
-        if not self._is_set:
-            raise CompilerError(
-                CompilerErrorType.INTERNAL,
-                None,
-                err="Accessed '.instrs' on BasicBlock before finalizing values with '.set()'.",
-            )
-
-        return self._instrs
-
-    @property
-    def children(self) -> tuple[BasicBlock, ...]:
-        if not self._is_set:
-            raise CompilerError(
-                CompilerErrorType.INTERNAL,
-                None,
-                err="Accessed '.children' on BasicBlock before finalizing values with '.set()'.",
-            )
-
-        return self._children
-
-    def __hash__(self) -> int:
-        if not self._is_set:
-            raise CompilerError(
-                CompilerErrorType.INTERNAL,
-                None,
-                err="Attempted to hash BasicBlock before finalizing values with '.set()'.",
-            )
-
-        return super().__hash__()
 
 
 def parse_to_basic_blocks(
@@ -101,7 +78,7 @@ def parse_to_basic_blocks(
     label_to_block_map: dict[Label, BasicBlock] = {}
     for instr in instrs:
         if isinstance(instr, Label):
-            label_to_block_map[instr] = BasicBlock(instr)
+            label_to_block_map[instr] = BasicBlock(label=instr)
 
     start_block = curr_block = BasicBlock()
 
@@ -111,7 +88,10 @@ def parse_to_basic_blocks(
 
     def set_curr_block(*children: BasicBlock) -> None:
         nonlocal id_, instr_buf
-        curr_block.set(tuple(instr_buf), id_, *children)
+        curr_block.instrs = tuple(instr_buf)
+        curr_block.id = id_
+        curr_block.children = children
+
         id_ += 1
         instr_buf = []
 
@@ -145,7 +125,8 @@ def parse_to_basic_blocks(
                 return
 
             new_block = BasicBlock()
-            label_block = label_to_block_map[Label(instr.args[0].name)]
+            label = Label(instr.args[0].name)
+            label_block = label_to_block_map[label]
             set_curr_block(
                 *(
                     ()
@@ -158,19 +139,37 @@ def parse_to_basic_blocks(
 
     set_curr_block(start_block)
 
+    # derive parents
+    block_parents: dict[BasicBlock, set[BasicBlock]] = {start_block: set()}
+    stack: deque[BasicBlock] = deque([start_block])
+    queued: set[BasicBlock] = {start_block}
+    while stack:
+        block = stack.pop()
+
+        for child in block.children:
+            block_parents.setdefault(child, set()).add(block)
+
+        new_children = [c for c in block.children if c not in queued]
+        queued.update(new_children)
+        stack.extend(new_children)
+
+    for block in queued:
+        block.parents = tuple(block_parents[block])
+
     return start_block
 
 
 def collect_live_basic_blocks(start_block: BasicBlock) -> list[BasicBlock]:
     stack: deque[BasicBlock] = deque([start_block])
-    visited: set[BasicBlock] = set()
+    queued: set[BasicBlock] = {start_block}
 
     while stack:
         block = stack.pop()
-        visited.add(block)
-        stack.extend(c for c in block.children if c not in visited)
+        children = [c for c in block.children if c not in queued]
+        queued.update(children)
+        stack.extend(children)
 
-    out = sorted(visited, key=lambda b: b.id)
+    out = sorted(queued, key=lambda b: b.id)
     if start_block is not out[0]:
         raise CompilerError(
             CompilerErrorType.INTERNAL,
