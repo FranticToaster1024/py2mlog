@@ -1,12 +1,13 @@
 import dataclasses
+from typing import cast
 
 from py2mlog.compiler.error import CompilerError, CompilerErrorType
 from py2mlog.mlog.instruction import Instruction, MlogItem
 from py2mlog.mlog.instruction_types import InstructionType
-from py2mlog.mlog.mlog_expressions import MlogLiteral, MlogNullLiteral, MlogVar
+from py2mlog.mlog.mlog_expressions import MlogLiteral, MlogVar
 from py2mlog.mlog.mlog_store_ctx_indexes import get_instr_load_store
 from py2mlog.optimizer.data_flow_analysis.reaching_definitions_analysis import (
-    NullDefInstr,
+    EntryDefInstr,
     run_reaching_definitions_analysis,
 )
 from py2mlog.optimizer.utils import Instructions
@@ -40,19 +41,17 @@ def constant_propagation(instrs: Instructions) -> Instructions:
                     err="Matching 'def's of 'use' have mismatching vars.",
                 )
 
+            if any(isinstance(def_i, EntryDefInstr) for def_i, _ in defs):
+                continue
+            defs = cast("tuple[tuple[Instruction, MlogVar]]", defs)
+
             if not all(
                 def_i.type is InstructionType.SET and def_v == def_i.args[0]
                 for def_i, def_v in defs
-                if isinstance(def_i, Instruction)
             ):
                 continue
 
-            values = {
-                MlogNullLiteral()
-                if isinstance(def_i, NullDefInstr)
-                else def_i.args[1]
-                for def_i, _ in defs
-            }
+            values = {def_i.args[1] for def_i, _ in defs}
             if len(values) != 1:
                 continue
 

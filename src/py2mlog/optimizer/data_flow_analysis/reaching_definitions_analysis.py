@@ -8,18 +8,18 @@ from py2mlog.optimizer.data_flow_analysis.basic_block import (
 from py2mlog.optimizer.utils import Instructions
 
 
-class NullDefInstr:
+class EntryDefInstr:
     """
-    Sentinel that represents a null definition instruction.
-    Similar to 'set var null'.
+    Sentinel that represents a program entry definition instruction.
+    Treat as definition with unknown value.
     """
 
 
-NULL_DEF_INSTR = NullDefInstr()
+ENTRY_DEF_INSTR = EntryDefInstr()
 
 
 type _Use = tuple[Instruction, MlogVar]
-type _Def = tuple[Instruction | NullDefInstr, MlogVar]
+type _Def = tuple[Instruction | EntryDefInstr, MlogVar]
 
 
 def run_reaching_definitions_analysis(
@@ -29,11 +29,15 @@ def run_reaching_definitions_analysis(
     Returns None if unable to determine basic blocks.
     Otherwise, returns dict[Use, tuple[Def, ...]],
     where Use = tuple[Instruction, MlogVar]
-    and Def = tuple[Instruction | NullDefInstr, MlogVar].
+    and Def = tuple[Instruction | EntryDefInstr, MlogVar].
     """
     blocks = parse_to_live_basic_blocks(instrs)
     if blocks is None:
         return None
+
+    all_null_defs: set[_Def] = {
+        (ENTRY_DEF_INSTR, v) for v in _collect_used_vars(instrs)
+    }
 
     # defs not overwritten in this block
     block_gen_table: dict[BasicBlock, set[_Def]] = {}
@@ -45,15 +49,19 @@ def run_reaching_definitions_analysis(
         # this allows us to quickly find which defs were overwritten for building 'kill'
         # note that each MlogVar only has up to 1 def in this block at any point in time
         # hence Instruction, not list[Instruction]
-        gen: dict[MlogVar, Instruction] = {}
+        gen: dict[MlogVar, Instruction | EntryDefInstr] = {}
         # kill doesn't need fast indexing by var
         kill: set[_Def] = set()
 
-        for instr in reversed(block.instrs):
-            _, vars_ = get_instr_load_store(instr)
+        all_killed_vars: set[MlogVar] = set()
 
-            gen_i = dict.fromkeys(vars_, instr)
-            kill_i = {(gen[var], var) for var in vars_ if var in gen}
+        for instr in reversed(block.instrs):
+            _, killed_vars = get_instr_load_store(instr)
+
+            gen_i = dict.fromkeys(killed_vars, instr)
+            kill_i = {(gen[var], var) for var in killed_vars if var in gen}
+
+            all_killed_vars.update(killed_vars)
 
             # i don't really need to pop killed defs from gen
             # since gen_i should overwrite them anyway
@@ -61,6 +69,8 @@ def run_reaching_definitions_analysis(
             #     gen.pop(killed_var)
             gen.update(gen_i)
             kill.update(kill_i)
+
+        kill.update((ENTRY_DEF_INSTR, var) for var in all_killed_vars)
 
         block_gen_table[block] = {(i, v) for v, i in gen.items()}
         block_kill_table[block] = kill
@@ -76,30 +86,15 @@ def run_reaching_definitions_analysis(
     while changed:
         changed = False
 
-        for block in blocks:
-            parent_reach_outs = [
-                block_reach_out_table[b] for b in block.parents
-            ]
+        for i, block in enumerate(blocks):
             reach_in = {
-                def_ for reach_out in parent_reach_outs for def_ in reach_out
+                def_
+                for parent in block.parents
+                for def_ in block_reach_out_table[parent]
             }
-
-            # important!
-            # we must add null as an option
-            # for all vars that don't have a def on all branches
-            vars_on_all_branches: set[MlogVar] = (
-                set()
-                if not parent_reach_outs
-                else set[MlogVar].intersection(
-                    *(
-                        {v for _, v in reach_out}
-                        for reach_out in parent_reach_outs
-                    )
-                )
-            )
-            # vars on any branch - vars on all branches
-            for var in {v for _, v in reach_in} - vars_on_all_branches:
-                reach_in.add((NULL_DEF_INSTR, var))
+            if i == 0:
+                # reach_in of start_block should include null defs
+                reach_in.update(all_null_defs)
 
             reach_out = block_gen_table[block] | (
                 reach_in - block_kill_table[block]
@@ -117,7 +112,9 @@ def run_reaching_definitions_analysis(
 
         # we might have different defs from each parent
         # so we can't do dict[MlogVar, Instruction] like before
-        _reaching_defs_map: dict[MlogVar, list[Instruction | NullDefInstr]] = {}
+        _reaching_defs_map: dict[
+            MlogVar, list[Instruction | EntryDefInstr]
+        ] = {}
         for i, v in _reaching_defs:
             _reaching_defs_map.setdefault(v, []).append(i)
 
@@ -141,3 +138,15 @@ def run_reaching_definitions_analysis(
             reaching_defs_map.update(gen_i)
 
     return use_def_chain
+
+
+def _collect_used_vars(instrs: Instructions) -> set[MlogVar]:
+    uses: set[MlogVar] = set()
+    for instr in instrs:
+        if not isinstance(instr, Instruction):
+            continue
+
+        used_vars, _ = get_instr_load_store(instr)
+        uses.update(used_vars)
+
+    return uses

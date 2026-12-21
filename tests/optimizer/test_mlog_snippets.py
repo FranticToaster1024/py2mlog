@@ -282,7 +282,8 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         """
         # l3 so that dead code elimination
         # doesn't delete the jump always
-        jump l3 equal foo true
+        read x cell1 0
+        jump l3 equal x true
 
         jump l1 equal x true
 
@@ -295,7 +296,8 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         noop
         """,
         """
-        jump l3 equal foo 1
+        read x cell1 0
+        jump l3 equal x 1
 
         jump l2 equal x 1
 
@@ -341,6 +343,8 @@ OPTIMIZER_SNIPPET_TESTCASES = [
     ),
     pytest.param(
         """
+        read z cell1 0
+
         set x 1
         set x 2
         jump l1 equal z 1
@@ -349,6 +353,8 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         noop
         """,
         """
+        read z cell1 0
+
         jump l1 equal z 1
             print 2
         l1:
@@ -358,6 +364,9 @@ OPTIMIZER_SNIPPET_TESTCASES = [
     ),
     pytest.param(
         """
+        read z cell1 0
+
+
         jump l1 equal z 1
             set x 1
             op add y x 2
@@ -381,8 +390,20 @@ OPTIMIZER_SNIPPET_TESTCASES = [
             set b 20
         l5:
         print b
+
+
+        set c 10
+        jump l6 equal z 1
+            set d c
+            l7:
+            jump l7 equal z 1
+        l6:
+        print d
+
+        noop
         """,
         """
+        read z cell1 0
         print 3
         jump l3 equal z 1
         set a 10
@@ -395,6 +416,13 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         set b 20
         l5:
         print b
+        jump l6 equal z 1
+        set d 10
+        l7:
+        jump l7 equal z 1
+        l6:
+        print d
+        noop
         """,
         id="constant-propagation",
     ),
