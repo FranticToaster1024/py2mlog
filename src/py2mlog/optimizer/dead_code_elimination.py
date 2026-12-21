@@ -1,5 +1,3 @@
-from collections.abc import Callable
-
 from py2mlog.mlog.instruction import Instruction, MlogItem
 from py2mlog.mlog.mlog_store_ctx_indexes import get_store_ctx_indexes
 from py2mlog.optimizer.data_flow_analysis.basic_block import (
@@ -8,14 +6,12 @@ from py2mlog.optimizer.data_flow_analysis.basic_block import (
 from py2mlog.optimizer.data_flow_analysis.liveness_analysis import (
     run_liveness_analysis,
 )
-from py2mlog.optimizer.utils import Instructions
+from py2mlog.optimizer.utils import Instructions, OptFunc
 
-type _OptFunc = Callable[[Instructions], Instructions]
-
-_opts: list[_OptFunc] = []
+_opts: list[OptFunc] = []
 
 
-def _add_opt_func(f: _OptFunc) -> _OptFunc:
+def _add_opt_func(f: OptFunc) -> OptFunc:
     _opts.append(f)
     return f
 
@@ -46,13 +42,13 @@ def _remove_unreachable_code(
 
 
 @_add_opt_func
-def _remove_useless_store(instrs: Instructions) -> Instructions:
+def _remove_dead_store(instrs: Instructions) -> Instructions:
     live_vars_after_table = run_liveness_analysis(instrs)
 
     if live_vars_after_table is None:
         return instrs
 
-    new_instrs: list[MlogItem | None] = list(instrs)
+    new_instrs: list[MlogItem | None] = [i for i, _ in live_vars_after_table]
 
     for i, (instr, live_vars_after) in enumerate(live_vars_after_table):
         if not isinstance(instr, Instruction):
@@ -60,7 +56,7 @@ def _remove_useless_store(instrs: Instructions) -> Instructions:
 
         store_ctx_indexes = get_store_ctx_indexes(instr)
         if store_ctx_indexes and not any(
-            instr.args[i] in live_vars_after for i in store_ctx_indexes
+            instr.args[j] in live_vars_after for j in store_ctx_indexes
         ):
             new_instrs[i] = None
 

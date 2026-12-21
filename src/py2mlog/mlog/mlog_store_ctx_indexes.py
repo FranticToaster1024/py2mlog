@@ -1,6 +1,7 @@
 from py2mlog.compiler.error import CompilerError, CompilerErrorType
 from py2mlog.mlog.instruction import Instruction
 from py2mlog.mlog.instruction_types import InstructionType
+from py2mlog.mlog.mlog_expressions import MlogVar
 from py2mlog.mlog.suboperations import (
     CutsceneSuboperation,
     FlushMessageSuboperation,
@@ -69,6 +70,27 @@ def get_store_ctx_indexes(instr: Instruction) -> tuple[int, ...]:
         )
 
     return val.get(instr.suboperation, ())
+
+
+def get_instr_load_store(
+    instr: Instruction,
+) -> tuple[set[MlogVar], set[MlogVar]]:
+    store_ctx_indexes = set(get_store_ctx_indexes(instr))
+
+    # read from in this instruction
+    load: set[MlogVar] = set()
+    # written to in this instruction
+    store: set[MlogVar] = set()
+    for i, arg in enumerate(instr.args):
+        if not isinstance(arg, MlogVar):
+            continue
+
+        if i not in store_ctx_indexes:
+            load.add(arg)
+        else:
+            store.add(arg)
+
+    return (load, store)
 
 
 MLOG_STORE_CTX_INSTRS_WITH_SIDE_EFFECT: set[InstructionType] = {

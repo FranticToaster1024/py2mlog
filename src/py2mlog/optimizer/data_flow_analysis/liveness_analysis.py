@@ -1,6 +1,6 @@
-from py2mlog.mlog.instruction import Instruction, MlogItem
+from py2mlog.mlog.instruction import MlogItem
 from py2mlog.mlog.mlog_expressions import MlogVar
-from py2mlog.mlog.mlog_store_ctx_indexes import get_store_ctx_indexes
+from py2mlog.mlog.mlog_store_ctx_indexes import get_instr_load_store
 from py2mlog.optimizer.data_flow_analysis.basic_block import (
     BasicBlock,
     parse_to_live_basic_blocks,
@@ -19,7 +19,7 @@ def run_liveness_analysis(
     if blocks is None:
         return None
 
-    # vars read form before being written to in this block
+    # vars read from before being written to in this block
     # i.e. vars that this block needs
     block_gen_table: dict[BasicBlock, set[MlogVar]] = {}
     # vars written to in this block
@@ -30,16 +30,18 @@ def run_liveness_analysis(
         kill: set[MlogVar] = set()
 
         for instr in reversed(block.instrs):
-            gen_i, kill_i = _get_instr_gen_kill(instr)
-            gen = gen_i | (gen - kill_i)
+            gen_i, kill_i = get_instr_load_store(instr)
+
+            gen.difference_update(kill_i)
+            gen.update(gen_i)
             kill.update(kill_i)
 
         block_gen_table[block] = gen
         block_kill_table[block] = kill
 
-    # vars read from before being written to in this block or its children
+    # vars read from before being written to in this block or its successors
     # i.e. vars that this block needs
-    # + vars that this block's children need which this block doesn't supply
+    # + vars that this block's successors need which this block doesn't supply
     block_live_in_table: dict[BasicBlock, set[MlogVar]] = {
         b: set() for b in blocks
     }
@@ -72,8 +74,10 @@ def run_liveness_analysis(
         for instr in reversed(block.instrs):
             _reversed_live_vars_after.append((instr, live_vars.copy()))
 
-            gen_i, kill_i = _get_instr_gen_kill(instr)
-            live_vars = gen_i | (live_vars - kill_i)
+            gen_i, kill_i = get_instr_load_store(instr)
+
+            live_vars.difference_update(kill_i)
+            live_vars.update(gen_i)
 
         if block.label is not None:
             _reversed_live_vars_after.append((block.label, live_vars))
@@ -85,24 +89,3 @@ def run_liveness_analysis(
     #     pass
 
     return live_vars_after_mlog_item
-
-
-def _get_instr_gen_kill(
-    instr: Instruction,
-) -> tuple[set[MlogVar], set[MlogVar]]:
-    store_ctx_indexes = set(get_store_ctx_indexes(instr))
-
-    # read from in this instruction
-    gen: set[MlogVar] = set()
-    # written to in this instruction
-    kill: set[MlogVar] = set()
-    for i, arg in enumerate(instr.args):
-        if not isinstance(arg, MlogVar):
-            continue
-
-        if i not in store_ctx_indexes:
-            gen.add(arg)
-        else:
-            kill.add(arg)
-
-    return (gen, kill)

@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from py2mlog.compiler.error import CompilerError, CompilerErrorType
 from py2mlog.mlog import codegen
 from py2mlog.mlog.instruction import Instruction, MlogItem
@@ -12,6 +14,8 @@ from py2mlog.mlog.mlog_expressions import (
     MlogStringLiteral,
     MlogVar,
 )
+
+type OptFunc = Callable[[Instructions], Instructions]
 
 type Instructions = tuple[MlogItem, ...]
 

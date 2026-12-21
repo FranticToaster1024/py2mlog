@@ -218,6 +218,8 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         """
         # guh i have to add 'print x' everywhere
         # so that useless assignments are not removed
+        read x cell1 0
+        read y cell1 0
         set 1 2
         set x x
             print x
@@ -252,9 +254,10 @@ OPTIMIZER_SNIPPET_TESTCASES = [
             print x
         """,
         """
+        read x cell1 0
+        read y cell1 0
         print x
-        set x 1
-        print x
+        print 1
         set x y
         print x
         print x
@@ -323,14 +326,10 @@ OPTIMIZER_SNIPPET_TESTCASES = [
             print x
         """,
         """
-        set x 3
-        print x
-        set x 2
-        print x
+        print "32"
         op div x 1 0
         print x
-        set x -1
-        print x
+        print -1
         op pow x 10 500
         print x
         op log x 0
@@ -339,6 +338,65 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         print x
         """,
         id="constant-folding",
+    ),
+    pytest.param(
+        """
+        set x 1
+        set x 2
+        jump l1 equal z 1
+            print x
+        l1:
+        noop
+        """,
+        """
+        jump l1 equal z 1
+            print 2
+        l1:
+        noop
+        """,
+        id="dead-store-elimination",
+    ),
+    pytest.param(
+        """
+        jump l1 equal z 1
+            set x 1
+            op add y x 2
+            jump l2 always
+        l1:
+            set y 3
+        l2:
+        print y
+
+
+        jump l3 equal z 1
+            set a 10
+        l3:
+        print a
+
+
+        jump l4 equal z 1
+            set b 10
+            jump l5 always
+        l4:
+            set b 20
+        l5:
+        print b
+        """,
+        """
+        print 3
+        jump l3 equal z 1
+        set a 10
+        l3:
+        print a
+        jump l4 equal z 1
+        set b 10
+        jump l5 always
+        l4:
+        set b 20
+        l5:
+        print b
+        """,
+        id="constant-propagation",
     ),
 ]
 

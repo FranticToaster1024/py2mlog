@@ -27,6 +27,7 @@ from py2mlog.mlog.suboperations import (
 )
 from py2mlog.optimizer.utils import (
     Instructions,
+    OptFunc,
     get_jump_target_name,
     mlog_expr_as_print_str,
 )
@@ -34,13 +35,11 @@ from py2mlog.optimizer.utils import (
 logger = logging.getLogger(__name__)
 
 
-type _OptFunc = Callable[[Instructions], Instructions]
-
 # thanks minpiler <3
-_opts: list[_OptFunc] = []
+_opts: list[OptFunc] = []
 
 
-def _add_opt_func(f: _OptFunc) -> _OptFunc:
+def _add_opt_func(f: OptFunc) -> OptFunc:
     _opts.append(f)
     return f
 

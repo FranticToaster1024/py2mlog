@@ -1,0 +1,75 @@
+import dataclasses
+
+from py2mlog.compiler.error import CompilerError, CompilerErrorType
+from py2mlog.mlog.instruction import Instruction, MlogItem
+from py2mlog.mlog.instruction_types import InstructionType
+from py2mlog.mlog.mlog_expressions import MlogLiteral, MlogNullLiteral, MlogVar
+from py2mlog.mlog.mlog_store_ctx_indexes import get_instr_load_store
+from py2mlog.optimizer.data_flow_analysis.reaching_definitions_analysis import (
+    NullDefInstr,
+    run_reaching_definitions_analysis,
+)
+from py2mlog.optimizer.utils import Instructions
+
+
+def constant_propagation(instrs: Instructions) -> Instructions:
+    use_def_chain = run_reaching_definitions_analysis(instrs)
+    if use_def_chain is None:
+        return instrs
+
+    new_instrs: list[MlogItem] = list(instrs)
+
+    for i, instr in enumerate(instrs):
+        if not isinstance(instr, Instruction):
+            continue
+
+        used_vars, _ = get_instr_load_store(instr)
+
+        consts: dict[MlogVar, MlogLiteral | None] = {}
+
+        for used_var in used_vars:
+            defs = use_def_chain.get((instr, used_var))
+            # explicit is not None
+            if defs is None or not defs:
+                continue
+
+            if not all(def_v == used_var for _, def_v in defs):
+                raise CompilerError(
+                    CompilerErrorType.INTERNAL,
+                    None,
+                    err="Matching 'def's of 'use' have mismatching vars.",
+                )
+
+            if not all(
+                def_i.type is InstructionType.SET and def_v == def_i.args[0]
+                for def_i, def_v in defs
+                if isinstance(def_i, Instruction)
+            ):
+                continue
+
+            values = {
+                MlogNullLiteral()
+                if isinstance(def_i, NullDefInstr)
+                else def_i.args[1]
+                for def_i, _ in defs
+            }
+            if len(values) != 1:
+                continue
+
+            const = values.pop()
+            if not isinstance(const, MlogLiteral):
+                continue
+
+            consts[used_var] = const
+
+        new_instrs[i] = dataclasses.replace(
+            instr,
+            args=tuple(
+                # consts.get(arg, arg) should be sufficient
+                # but pyright is being pyright so
+                consts.get(arg, arg) if isinstance(arg, MlogVar) else arg
+                for arg in instr.args
+            ),
+        )
+
+    return tuple(new_instrs)
