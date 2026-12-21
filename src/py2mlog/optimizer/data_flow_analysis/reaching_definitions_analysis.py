@@ -39,10 +39,10 @@ def run_reaching_definitions_analysis(
         (ENTRY_DEF_INSTR, v) for v in _collect_used_vars(instrs)
     }
 
-    # defs not overwritten in this block
+    # defs in this block that were not overwritten
     block_gen_table: dict[BasicBlock, set[_Def]] = {}
-    # defs overwritten in this block
-    block_kill_table: dict[BasicBlock, set[_Def]] = {}
+    # vars overwritten in this block
+    block_kill_table: dict[BasicBlock, set[MlogVar]] = {}
 
     for block in blocks:
         # here we store 'gen' as dict[MlogVar, Instruction] for fast indexing by var
@@ -51,17 +51,13 @@ def run_reaching_definitions_analysis(
         # hence Instruction, not list[Instruction]
         gen: dict[MlogVar, Instruction | EntryDefInstr] = {}
         # kill doesn't need fast indexing by var
-        kill: set[_Def] = set()
-
-        all_killed_vars: set[MlogVar] = set()
+        kill: set[MlogVar] = set()
 
         for instr in reversed(block.instrs):
-            _, killed_vars = get_instr_load_store(instr)
+            _, defined_vars = get_instr_load_store(instr)
 
-            gen_i = dict.fromkeys(killed_vars, instr)
-            kill_i = {(gen[var], var) for var in killed_vars if var in gen}
-
-            all_killed_vars.update(killed_vars)
+            gen_i = dict.fromkeys(defined_vars, instr)
+            kill_i = defined_vars
 
             # i don't really need to pop killed defs from gen
             # since gen_i should overwrite them anyway
@@ -69,8 +65,6 @@ def run_reaching_definitions_analysis(
             #     gen.pop(killed_var)
             gen.update(gen_i)
             kill.update(kill_i)
-
-        kill.update((ENTRY_DEF_INSTR, var) for var in all_killed_vars)
 
         block_gen_table[block] = {(i, v) for v, i in gen.items()}
         block_kill_table[block] = kill
@@ -97,7 +91,11 @@ def run_reaching_definitions_analysis(
                 reach_in.update(all_null_defs)
 
             reach_out = block_gen_table[block] | (
-                reach_in - block_kill_table[block]
+                {
+                    (i, v)
+                    for i, v in reach_in
+                    if v not in block_kill_table[block]
+                }
             )
 
             if reach_out != block_reach_out_table[block]:

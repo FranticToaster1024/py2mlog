@@ -343,8 +343,6 @@ OPTIMIZER_SNIPPET_TESTCASES = [
     ),
     pytest.param(
         """
-        read z cell1 0
-
         set x 1
         set x 2
         jump l1 equal z 1
@@ -353,8 +351,6 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         noop
         """,
         """
-        read z cell1 0
-
         jump l1 equal z 1
             print 2
         l1:
@@ -364,9 +360,6 @@ OPTIMIZER_SNIPPET_TESTCASES = [
     ),
     pytest.param(
         """
-        read z cell1 0
-
-
         jump l1 equal z 1
             set x 1
             op add y x 2
@@ -400,28 +393,45 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         l6:
         print d
 
+
+        l8:
+        set e 10
+        jump l8 equal z 1
+
+        set f e
+        op add e f 10
+        print e
+
+
         noop
         """,
         """
-        read z cell1 0
         print 3
+
         jump l3 equal z 1
-        set a 10
+            set a 10
         l3:
         print a
+
         jump l4 equal z 1
-        set b 10
-        jump l5 always
+            set b 10
+            jump l5 always
         l4:
-        set b 20
+            set b 20
         l5:
         print b
+
         jump l6 equal z 1
-        set d 10
-        l7:
-        jump l7 equal z 1
+            set d 10
+            l7:
+            jump l7 equal z 1
         l6:
         print d
+
+        l8:
+        jump l8 equal z 1
+        print 20
+
         noop
         """,
         id="constant-propagation",
