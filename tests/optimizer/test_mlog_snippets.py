@@ -428,6 +428,12 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         set f e
         op add e f 10
         print e
+        printflush message1
+
+
+        set g -5
+        op add g g 10
+        print g
 
 
         noop
@@ -458,6 +464,9 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         l8:
         jump l8 equal z 1
         print 20
+        printflush message1
+
+        print 5
 
         noop
         """,

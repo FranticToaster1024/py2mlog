@@ -5,7 +5,10 @@ from py2mlog.compiler.error import CompilerError, CompilerErrorType
 from py2mlog.mlog.instruction import Instruction, MlogItem
 from py2mlog.mlog.instruction_types import InstructionType
 from py2mlog.mlog.mlog_expressions import MlogLiteral, MlogVar
-from py2mlog.mlog.mlog_store_ctx_indexes import get_instr_load_store
+from py2mlog.mlog.mlog_store_ctx_indexes import (
+    get_instr_load_store,
+    get_store_ctx_indexes,
+)
 from py2mlog.optimizer.data_flow_analysis.reaching_definitions_analysis import (
     EntryDefInstr,
     run_reaching_definitions_analysis,
@@ -61,13 +64,24 @@ def constant_propagation(instrs: Instructions) -> Instructions:
 
             consts[used_var] = const
 
+        store_ctx_indexes = set(get_store_ctx_indexes(instr))
         new_instrs[i] = dataclasses.replace(
             instr,
             args=tuple(
                 # consts.get(arg, arg) should be sufficient
                 # but pyright is being pyright so
-                consts.get(arg, arg) if isinstance(arg, MlogVar) else arg
-                for arg in instr.args
+                consts.get(arg, arg)
+                # don't replace store ctx:
+                # e.g. with
+                # set x 10
+                # op add x x 20
+                # propagate x and get:
+                # -> op add x 10 20
+                # instead of
+                # -> op add 10 10 20
+                if isinstance(arg, MlogVar) and i not in store_ctx_indexes
+                else arg
+                for i, arg in enumerate(instr.args)
             ),
         )
 
