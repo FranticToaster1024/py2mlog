@@ -53,7 +53,7 @@ def run_reaching_definitions_analysis(
         # kill doesn't need fast indexing by var
         kill: set[MlogVar] = set()
 
-        for instr in reversed(block.instrs):
+        for instr in block.instrs:
             _, defined_vars = get_instr_load_store(instr)
 
             gen_i = dict.fromkeys(defined_vars, instr)
@@ -61,7 +61,7 @@ def run_reaching_definitions_analysis(
 
             # i don't really need to pop killed defs from gen
             # since gen_i should overwrite them anyway
-            # for _, killed_var in kill_i:
+            # for killed_var in kill_i:
             #     gen.pop(killed_var)
             gen.update(gen_i)
             kill.update(kill_i)

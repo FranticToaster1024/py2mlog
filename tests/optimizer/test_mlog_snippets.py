@@ -318,7 +318,7 @@ OPTIMIZER_SNIPPET_TESTCASES = [
             print x
         op div x 1 0
             print x
-        op mod x -10 3  # ends up being float as a side effect of math.fmod()
+        op mod x -10 3
             print x
         op pow x 10 500
             print x
@@ -326,6 +326,26 @@ OPTIMIZER_SNIPPET_TESTCASES = [
             print x
         op equal x "foo" @copper
             print x
+        printflush message1
+
+
+        select x equal 1 0 1 2
+            print x
+        select x lessThan 10 20 1 2
+            print x
+        select x greaterThan 10 20 1 2
+            print x
+        printflush message1
+
+
+        jump l1 equal 1 0
+            set x 10
+            jump l2 lessThan 10 20
+        l1:
+            set x 20
+        l2:
+        print x
+        printflush message1
         """,
         """
         print "32"
@@ -338,6 +358,13 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         print x
         op equal x "foo" @copper
         print x
+        printflush message1
+
+        print "212"
+        printflush message1
+
+        print 10
+        printflush message1
         """,
         id="constant-folding",
     ),
