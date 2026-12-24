@@ -11,6 +11,10 @@ from py2mlog.mlog.mlog_expressions import (
     MlogNumberLiteral,
     MlogStringLiteral,
 )
+from py2mlog.mlog.mlog_store_ctx_indexes import (
+    check_store_ctx_instr_has_side_effect,
+    get_store_ctx_indexes,
+)
 from py2mlog.mlog.suboperations import (
     NEGATED_COND_OP_SUBOP_MAP,
     ConditionOpSuboperation,
@@ -249,24 +253,23 @@ def _remove_no_op_instrs(
 
     for instr in instrs:
         if isinstance(instr, Instruction):
-            if instr.type is InstructionType.SET:
-                # e.g.
-                # set 0 foo
-                # set "abc" foo
-                if isinstance(instr.args[0], MlogLiteral):
-                    continue
-
-                # e.g.
-                # set x x
-                # set @counter @counter
-                if instr.args[0] == instr.args[1]:
-                    continue
+            # e.g.
+            # set x x
+            # set @counter @counter
+            if (
+                instr.type is InstructionType.SET
+                and instr.args[0] == instr.args[1]
+            ):
+                continue
 
             # e.g.
             # op add 0 foo bar
-            # op abs "abc" foo
-            elif instr.type is InstructionType.OPERATION and isinstance(
-                instr.args[0], MlogLiteral
+            # getlink "foo" 0
+            store_ctx_indexes = get_store_ctx_indexes(instr)
+            if (
+                store_ctx_indexes
+                and not check_store_ctx_instr_has_side_effect(instr)
+                and all(isinstance(arg, MlogLiteral) for arg in instr.args)
             ):
                 continue
 

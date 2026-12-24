@@ -230,6 +230,8 @@ OPTIMIZER_SNIPPET_TESTCASES = [
             print x
         op add 0 x 1
         op abs "abc" -5
+        getlink "foo" 0
+
         op add x 0 x
             print x
         op add x x 0
