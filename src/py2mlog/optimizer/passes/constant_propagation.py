@@ -16,12 +16,13 @@ from py2mlog.optimizer.data_flow_analysis.reaching_definitions_analysis import (
 from py2mlog.optimizer.utils import Instructions
 
 
-def constant_propagation(instrs: Instructions) -> Instructions:
+def constant_propagation(instrs: Instructions) -> tuple[Instructions, bool]:
     use_def_chain = run_reaching_definitions_analysis(instrs)
     if use_def_chain is None:
-        return instrs
+        return (instrs, False)
 
     new_instrs: list[MlogItem] = list(instrs)
+    changed = False
 
     for i, instr in enumerate(instrs):
         if not isinstance(instr, Instruction):
@@ -65,24 +66,25 @@ def constant_propagation(instrs: Instructions) -> Instructions:
             consts[used_var] = const
 
         store_ctx_indexes = set(get_store_ctx_indexes(instr))
-        new_instrs[i] = dataclasses.replace(
-            instr,
-            args=tuple(
-                # consts.get(arg, arg) should be sufficient
-                # but pyright is being pyright so
-                consts.get(arg, arg)
-                # don't replace store ctx:
-                # e.g. with
-                # set x 10
-                # op add x x 20
-                # propagate x and get:
-                # -> op add x 10 20
-                # instead of
-                # -> op add 10 10 20
-                if isinstance(arg, MlogVar) and i not in store_ctx_indexes
-                else arg
-                for i, arg in enumerate(instr.args)
-            ),
+        new_args = tuple(
+            # consts.get(arg, arg) should be sufficient
+            # but pyright is being pyright so
+            consts.get(arg, arg)
+            # don't replace store ctx:
+            # e.g. with
+            # set x 10
+            # op add x x 20
+            # propagate x and get:
+            # -> op add x 10 20
+            # instead of
+            # -> op add 10 10 20
+            if isinstance(arg, MlogVar) and i not in store_ctx_indexes
+            else arg
+            for i, arg in enumerate(instr.args)
         )
 
-    return tuple(new_instrs)
+        if instr.args != new_args:
+            new_instrs[i] = dataclasses.replace(instr, args=new_args)
+            changed = True
+
+    return (tuple(new_instrs), changed)

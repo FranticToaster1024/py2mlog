@@ -80,7 +80,9 @@ from py2mlog.mlog.suboperations import (
     OperationSuboperation,
     UnitControlSuboperation,
 )
-from py2mlog.optimizer.peephole import _remove_useless_end_and_wrap_labels  # pyright: ignore[reportPrivateUsage]
+from py2mlog.optimizer.passes.peephole import (
+    _remove_useless_end_and_wrap_labels,  # pyright: ignore[reportPrivateUsage]
+)
 
 logger = logging.getLogger(__name__)
 
@@ -159,7 +161,7 @@ class Compiler:
         self.emitter.instructions = list(
             _remove_useless_end_and_wrap_labels(
                 tuple(self.emitter.instructions)
-            )
+            )[0]
         )
 
     def compile_expr(

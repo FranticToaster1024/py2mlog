@@ -19,7 +19,7 @@ from py2mlog.mlog.suboperations import (
     ConditionOpSuboperation,
     OperationSuboperation,
 )
-from py2mlog.optimizer.utils import Instructions, OptFunc
+from py2mlog.optimizer.utils import Instructions, OptFunc, run_opt_passes
 
 _opts: list[OptFunc] = []
 
@@ -29,11 +29,8 @@ def _add_opt_func(f: OptFunc) -> OptFunc:
     return f
 
 
-def constant_folding(instrs: Instructions) -> Instructions:
-    for opt in _opts:
-        instrs = opt(instrs)
-
-    return instrs
+def constant_folding(instrs: Instructions) -> tuple[Instructions, bool]:
+    return run_opt_passes(instrs, _opts)
 
 
 # ----------------------------------------
@@ -218,9 +215,11 @@ def _apply_obj_op(op: _ObjOp, *args: MlogLiteral):
 
 
 @_add_opt_func
-def _op_fold_constants(instrs: Instructions) -> Instructions:
+def _op_fold_constants(instrs: Instructions) -> tuple[Instructions, bool]:
     """Fold constants for the operation ('op') instruction."""
     new_instrs = list(instrs)
+    changed = False
+
     for i, instr in enumerate(instrs):
         if (
             not isinstance(instr, Instruction)
@@ -264,8 +263,9 @@ def _op_fold_constants(instrs: Instructions) -> Instructions:
         new_instrs[i] = Instruction(
             InstructionType.SET, None, (), (instr.args[0], result)
         )
+        changed = True
 
-    return tuple(new_instrs)
+    return (tuple(new_instrs), changed)
 
 
 # ----------------------------------------
@@ -328,9 +328,10 @@ def _try_fold_cond_op(
 
 
 @_add_opt_func
-def _cond_op_fold_constants(instrs: Instructions) -> Instructions:
+def _cond_op_fold_constants(instrs: Instructions) -> tuple[Instructions, bool]:
     """Fold constants for instructions with ConditionOpSuboperation."""
     new_instrs: list[MlogItem | None] = list(instrs)
+    changed = False
 
     for i, instr in enumerate(instrs):
         if not isinstance(instr, Instruction) or not isinstance(
@@ -367,6 +368,7 @@ def _cond_op_fold_constants(instrs: Instructions) -> Instructions:
                 )
             else:
                 new_instrs[i] = None
+            changed = True
 
         elif instr.type is InstructionType.SELECT:
             new_instrs[i] = dataclasses.replace(
@@ -379,5 +381,6 @@ def _cond_op_fold_constants(instrs: Instructions) -> Instructions:
                     instr.args[3] if result else instr.args[4],
                 ),
             )
+            changed = True
 
-    return tuple(e for e in new_instrs if e is not None)
+    return (tuple(e for e in new_instrs if e is not None), changed)
