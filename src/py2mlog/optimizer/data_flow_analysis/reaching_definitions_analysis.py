@@ -1,4 +1,6 @@
-from py2mlog.mlog.instruction import Instruction
+from collections.abc import Generator, Iterable
+
+from py2mlog.mlog.instruction import Instruction, MlogItem
 from py2mlog.mlog.mlog_expressions import MlogVar
 from py2mlog.mlog.mlog_store_ctx_indexes import get_instr_load_store
 from py2mlog.optimizer.data_flow_analysis.basic_block import (
@@ -10,7 +12,7 @@ from py2mlog.optimizer.utils import Instructions
 
 class EntryDefInstr:
     """
-    Sentinel that represents a program entry definition instruction.
+    Sentinel that represents an uninitialized variable on program entry.
     Treat as definition with unknown value.
     """
 
@@ -18,18 +20,18 @@ class EntryDefInstr:
 ENTRY_DEF_INSTR = EntryDefInstr()
 
 
-type _Use = tuple[Instruction, MlogVar]
 type _Def = tuple[Instruction | EntryDefInstr, MlogVar]
+type _DefsMap = dict[MlogVar, tuple[Instruction | EntryDefInstr, ...]]
 
 
 def run_reaching_definitions_analysis(
     instrs: Instructions,
-) -> dict[_Use, tuple[_Def, ...]] | None:
+) -> Generator[tuple[MlogItem, _DefsMap], None, None] | None:
     """
     Returns None if unable to determine basic blocks.
-    Otherwise, returns dict[Use, tuple[Def, ...]],
-    where Use = tuple[Instruction, MlogVar]
-    and Def = tuple[Instruction | EntryDefInstr, MlogVar].
+    Otherwise, returns Generator[tuple[MlogItem, _DefsMap], None, None],
+    where _DefsMap = dict[MlogVar, tuple[Instruction | EntryDefInstr, ...]].
+    Do not mutate the yielded '_DefsMap's.
     """
     blocks = parse_to_live_basic_blocks(instrs)
     if blocks is None:
@@ -102,7 +104,13 @@ def run_reaching_definitions_analysis(
                 block_reach_out_table[block] = reach_out
                 changed = True
 
-    use_def_chain: dict[_Use, tuple[_Def, ...]] = {}
+    return _build_defs_reaching_instr(blocks, block_reach_out_table)
+
+
+def _build_defs_reaching_instr(
+    blocks: Iterable[BasicBlock],
+    block_reach_out_table: dict[BasicBlock, set[_Def]],
+) -> Generator[tuple[MlogItem, _DefsMap], None, None]:
     for block in blocks:
         _reaching_defs = {
             def_ for b in block.parents for def_ in block_reach_out_table[b]
@@ -118,15 +126,13 @@ def run_reaching_definitions_analysis(
 
         reaching_defs_map = {v: tuple(i) for v, i in _reaching_defs_map.items()}
 
-        for instr in block.instrs:
-            instr_uses, instr_defs = get_instr_load_store(instr)
+        if block.label is not None:
+            yield (block.label, reaching_defs_map)
 
-            for var in instr_uses:
-                defs = reaching_defs_map.get(var)
-                if defs is not None:
-                    use_def_chain[(instr, var)] = tuple(
-                        (def_, var) for def_ in defs
-                    )
+        for instr in block.instrs:
+            yield (instr, reaching_defs_map)
+
+            _, instr_defs = get_instr_load_store(instr)
 
             gen_i = dict.fromkeys(instr_defs, (instr,))
 
@@ -134,8 +140,6 @@ def run_reaching_definitions_analysis(
             for def_ in instr_defs:
                 reaching_defs_map.pop(def_, None)
             reaching_defs_map.update(gen_i)
-
-    return use_def_chain
 
 
 def _collect_used_vars(instrs: Instructions) -> set[MlogVar]:

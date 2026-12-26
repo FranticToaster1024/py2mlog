@@ -1,7 +1,6 @@
 import dataclasses
 from typing import cast
 
-from py2mlog.compiler.error import CompilerError, CompilerErrorType
 from py2mlog.mlog.instruction import Instruction, MlogItem
 from py2mlog.mlog.instruction_types import InstructionType
 from py2mlog.mlog.mlog_expressions import MlogLiteral, MlogVar
@@ -17,14 +16,14 @@ from py2mlog.optimizer.utils import Instructions
 
 
 def constant_propagation(instrs: Instructions) -> tuple[Instructions, bool]:
-    use_def_chain = run_reaching_definitions_analysis(instrs)
-    if use_def_chain is None:
+    defs_reaching_mlog_items = run_reaching_definitions_analysis(instrs)
+    if defs_reaching_mlog_items is None:
         return (instrs, False)
 
     new_instrs: list[MlogItem] = list(instrs)
     changed = False
 
-    for i, instr in enumerate(instrs):
+    for i, (instr, defs_map) in enumerate(defs_reaching_mlog_items):
         if not isinstance(instr, Instruction):
             continue
 
@@ -33,29 +32,22 @@ def constant_propagation(instrs: Instructions) -> tuple[Instructions, bool]:
         consts: dict[MlogVar, MlogLiteral | None] = {}
 
         for used_var in used_vars:
-            defs = use_def_chain.get((instr, used_var))
+            defs = defs_map.get(used_var)
             # explicit is not None
             if defs is None or not defs:
                 continue
 
-            if not all(def_v == used_var for _, def_v in defs):
-                raise CompilerError(
-                    CompilerErrorType.INTERNAL,
-                    None,
-                    err="Matching 'def's of 'use' have mismatching vars.",
-                )
-
-            if any(isinstance(def_i, EntryDefInstr) for def_i, _ in defs):
+            if any(isinstance(def_i, EntryDefInstr) for def_i in defs):
                 continue
-            defs = cast("tuple[tuple[Instruction, MlogVar]]", defs)
+            defs = cast("tuple[Instruction, ...]", defs)
 
             if not all(
-                def_i.type is InstructionType.SET and def_v == def_i.args[0]
-                for def_i, def_v in defs
+                def_i.type is InstructionType.SET and used_var == def_i.args[0]
+                for def_i in defs
             ):
                 continue
 
-            values = {def_i.args[1] for def_i, _ in defs}
+            values = {def_i.args[1] for def_i in defs}
             if len(values) != 1:
                 continue
 
