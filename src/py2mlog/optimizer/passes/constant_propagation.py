@@ -1,7 +1,7 @@
 import dataclasses
 from typing import cast
 
-from py2mlog.mlog.instruction import Instruction, MlogItem
+from py2mlog.mlog.instruction import Instruction
 from py2mlog.mlog.instruction_types import InstructionType
 from py2mlog.mlog.mlog_expressions import MlogLiteral, MlogVar
 from py2mlog.mlog.mlog_store_ctx_indexes import (
@@ -20,7 +20,7 @@ def constant_propagation(instrs: Instructions) -> tuple[Instructions, bool]:
     if defs_reaching_mlog_items is None:
         return (instrs, False)
 
-    new_instrs: list[MlogItem] = list(instrs)
+    new_instrs = [i for i, _ in defs_reaching_mlog_items]
     changed = False
 
     for i, (instr, defs_map) in enumerate(defs_reaching_mlog_items):
@@ -29,7 +29,7 @@ def constant_propagation(instrs: Instructions) -> tuple[Instructions, bool]:
 
         used_vars, _ = get_instr_load_store(instr)
 
-        consts: dict[MlogVar, MlogLiteral | None] = {}
+        consts: dict[MlogVar, MlogLiteral] = {}
 
         for used_var in used_vars:
             defs = defs_map.get(used_var)

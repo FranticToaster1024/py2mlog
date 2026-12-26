@@ -216,18 +216,15 @@ OPTIMIZER_SNIPPET_TESTCASES = [
     ),
     pytest.param(
         """
-        # guh i have to add 'print x' everywhere
+        # have to add 'print x' everywhere
         # so that useless assignments are not removed
-        read x cell1 0
-        read y cell1 0
         set 1 2
         set x x
             print x
         set @counter @counter
         set x 1
             print x
-        set x y
-            print x
+        read x cell1 0
         op add 0 x 1
         op abs "abc" -5
         getlink "foo" 0
@@ -256,12 +253,9 @@ OPTIMIZER_SNIPPET_TESTCASES = [
             print x
         """,
         """
-        read x cell1 0
-        read y cell1 0
         print x
         print 1
-        set x y
-        print x
+        read x cell1 0
         print x
         print x
         print x
@@ -473,6 +467,96 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         noop
         """,
         id="constant-propagation",
+    ),
+    pytest.param(
+        """
+        read y cell1 0
+        jump l1 equal z 1
+            set x y
+            jump l2 always
+        l1:
+            set x y
+        l2:
+        print x
+
+
+        jump l3 equal z 1
+            set a y
+        l3:
+        print a
+
+
+        jump l4 equal z 1
+            set b y
+            jump l5 always
+        l4:
+            set b z
+        l5:
+        print b
+
+
+        set c y
+        jump l6 equal z 1
+            set d c
+            l7:
+            jump l7 equal z 1
+        l6:
+        print d
+
+
+        l8:
+        set e y
+        jump l8 equal z 1
+
+        set f e
+        op add e f y
+        print e
+        printflush message1
+
+
+        set g y
+        op add g g z
+        print g
+
+
+        noop
+        """,
+        """
+        read y cell1 0
+        print y
+
+        jump l3 equal z 1
+            set a y
+        l3:
+        print a
+
+        jump l4 equal z 1
+            set b y
+            jump l5 always
+        l4:
+            set b z
+        l5:
+        print b
+
+        jump l6 equal z 1
+            set d y
+            l7:
+            jump l7 equal z 1
+        l6:
+        print d
+
+        l8:
+        jump l8 equal z 1
+        op add e y y
+        print e
+        printflush message1
+
+        op add g y z
+        print g
+
+        noop
+        """,
+        id="copy-propagation",
     ),
 ]
 

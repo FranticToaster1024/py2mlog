@@ -1,5 +1,3 @@
-from collections.abc import Generator, Iterable
-
 from py2mlog.mlog.instruction import Instruction, MlogItem
 from py2mlog.mlog.mlog_expressions import MlogVar
 from py2mlog.mlog.mlog_store_ctx_indexes import get_instr_load_store
@@ -26,12 +24,11 @@ type _DefsMap = dict[MlogVar, tuple[Instruction | EntryDefInstr, ...]]
 
 def run_reaching_definitions_analysis(
     instrs: Instructions,
-) -> Generator[tuple[MlogItem, _DefsMap], None, None] | None:
+) -> list[tuple[MlogItem, _DefsMap]] | None:
     """
     Returns None if unable to determine basic blocks.
-    Otherwise, returns Generator[tuple[MlogItem, _DefsMap], None, None],
+    Otherwise, returns list[tuple[MlogItem, _DefsMap]],
     where _DefsMap = dict[MlogVar, tuple[Instruction | EntryDefInstr, ...]].
-    Do not mutate the yielded '_DefsMap's.
     """
     blocks = parse_to_live_basic_blocks(instrs)
     if blocks is None:
@@ -61,7 +58,7 @@ def run_reaching_definitions_analysis(
             gen_i = dict.fromkeys(defined_vars, instr)
             kill_i = defined_vars
 
-            # i don't really need to pop killed defs from gen
+            # don't need to pop killed defs from gen
             # since gen_i should overwrite them anyway
             # for killed_var in kill_i:
             #     gen.pop(killed_var)
@@ -104,13 +101,7 @@ def run_reaching_definitions_analysis(
                 block_reach_out_table[block] = reach_out
                 changed = True
 
-    return _build_defs_reaching_instr(blocks, block_reach_out_table)
-
-
-def _build_defs_reaching_instr(
-    blocks: Iterable[BasicBlock],
-    block_reach_out_table: dict[BasicBlock, set[_Def]],
-) -> Generator[tuple[MlogItem, _DefsMap], None, None]:
+    defs_reaching_instr: list[tuple[MlogItem, _DefsMap]] = []
     for block in blocks:
         _reaching_defs = {
             def_ for b in block.parents for def_ in block_reach_out_table[b]
@@ -127,19 +118,22 @@ def _build_defs_reaching_instr(
         reaching_defs_map = {v: tuple(i) for v, i in _reaching_defs_map.items()}
 
         if block.label is not None:
-            yield (block.label, reaching_defs_map)
+            defs_reaching_instr.append((block.label, reaching_defs_map.copy()))
 
         for instr in block.instrs:
-            yield (instr, reaching_defs_map)
+            defs_reaching_instr.append((instr, reaching_defs_map.copy()))
 
             _, instr_defs = get_instr_load_store(instr)
 
             gen_i = dict.fromkeys(instr_defs, (instr,))
 
-            # no need to compute kill_i for this, we can just pop with fallback
-            for def_ in instr_defs:
-                reaching_defs_map.pop(def_, None)
+            # no need to pop at all, gen_i should overwrite anyway
+            # # no need to compute kill_i for this, we can just pop with fallback
+            # for def_ in instr_defs:
+            #     reaching_defs_map.pop(def_, None)
             reaching_defs_map.update(gen_i)
+
+    return defs_reaching_instr
 
 
 def _collect_used_vars(instrs: Instructions) -> set[MlogVar]:
