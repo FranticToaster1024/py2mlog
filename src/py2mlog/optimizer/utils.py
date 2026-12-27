@@ -1,3 +1,4 @@
+import logging
 from collections import deque
 from collections.abc import Callable, Generator, Iterable
 from itertools import islice
@@ -24,6 +25,9 @@ type OptFunc = Callable[[Instructions], tuple[Instructions, bool]]
 """'bool' in return value represents whether the optimization pass made any changes."""
 
 
+logger = logging.getLogger(__name__)
+
+
 def run_opt_passes(
     instrs: Instructions, passes: Iterable[OptFunc]
 ) -> tuple[Instructions, bool]:
@@ -33,6 +37,7 @@ def run_opt_passes(
         instrs, _changed = pass_(instrs)
         if _changed:
             changed = _changed
+            logger.debug("Pass '%s' reported changes.", pass_.__name__)
 
     return (instrs, changed)
 

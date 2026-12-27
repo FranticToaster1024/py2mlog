@@ -12,6 +12,7 @@ from traceback import print_exception
 from typing import NoReturn
 
 from py2mlog.api import compile_src_to_mlog
+from py2mlog.compiler.config import DEFAULT_OPTIMIZER_MAX_ITERATIONS
 from py2mlog.compiler.error import CompilerError
 
 try:
@@ -63,6 +64,8 @@ class Py2mlogCLIArgs(argparse.Namespace):
     stdout: bool
     file: bool
     copy: bool
+    verbose: bool
+    opt_max_iters: int
 
 
 type COMPILE_PATH_CALLABLE = Callable[[Py2mlogCLIArgs, Path, Path], None]
@@ -169,7 +172,7 @@ def _compile_file(
         _log_err_and_exit(f"Failed to read from '{target.resolve()}': {e!s}")
 
     try:
-        mlog = compile_src_to_mlog(src)
+        mlog = compile_src_to_mlog(src, optimizer_iterations=args.opt_max_iters)
 
     except SyntaxError as e:
         logger.error(  # noqa: TRY400
@@ -254,17 +257,35 @@ def _create_parser() -> argparse.ArgumentParser:
         f"Requires optional dependency '{CLIPBOARD_DEPENDENCY_NAME}'. "
         "Can only be used with singular files. Defaults to False.",
     )
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Set logging level to DEBUG instead of INFO. Defaults to False.",
+    )
+    parser.add_argument(
+        "-O",
+        "--opt-max-iters",
+        "--optimizer-maximum-iterations",
+        type=int,
+        default=DEFAULT_OPTIMIZER_MAX_ITERATIONS,
+        help=f"Set maximum optimizer iterations. Defaults to '{DEFAULT_OPTIMIZER_MAX_ITERATIONS}'.",
+    )
 
     return parser
 
 
 def main(argv: list[str] | None = None) -> None:
-    handler = logging.StreamHandler(sys.stderr)
-    handler.setFormatter(IndentFormatter("%(levelname)s %(message)s"))
-    logging.basicConfig(level=logging.INFO, handlers=[handler])
-
     parser = _create_parser()
     args = parser.parse_args(argv, namespace=Py2mlogCLIArgs())
+
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(IndentFormatter("%(levelname)s %(message)s"))
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        handlers=[handler],
+    )
 
     if args.outputs is None:
         args.outputs = []

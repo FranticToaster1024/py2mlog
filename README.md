@@ -16,7 +16,7 @@ python -m venv .venv
 
 
 There are two options. I'd recommend the first option (from github) because py2mlog is still in its early stages where major bugfixes and changes are not uncommon, and releases can lag behind for weeks.
-- Latest code from github
+- Option 1: Latest code from github
     ```sh
     python -m pip install "py2mlog @ git+https://github.com/FranticToaster1024/py2mlog.git"
     ```
@@ -25,7 +25,7 @@ There are two options. I'd recommend the first option (from github) because py2m
     python -m pip install "py2mlog[clipboard] @ git+https://github.com/FranticToaster1024/py2mlog.git"
     ```
 
-- **OR**, latest release from PyPI
+- Option 2: Latest release from PyPI
     ```sh
     python -m pip install py2mlog
     ```
@@ -70,6 +70,12 @@ You can use `-c` or `--copy` to copy the compiled mlog to clipboard. This does n
 
 You can use `--no-file` to disable the file output. This must be used with `-s`, `--stdout`, `-c`, or `--copy` otherwise the compiled program has nowhere to go.
 
+You can use `-v` or `--verbose` to set logging level to DEBUG instead of INFO.
+
+You can use `-O <i>`, `--opt-max-iters <i>`, or `--optimizer-maximum-iterations <i>` to set the maximum number of optimizer iterations. Optimizer exits early if no changes were made in the current iteration.
+`-O<i>` also works for the shorthand flag and `-O=<i>`/`--opt-max-iters=<i>` works for all aliases.
+In the above description, `<i>` represents a positive integer.
+
 Information, warnings, and other diagnostics are printed to stderr.
 
 
@@ -79,7 +85,7 @@ See [FEATURES.md](doc/FEATURES.md).
 
 ## Things to note
 - **Do not** use any identifier prefixed with `__p2m`; they are reserved for the compiler.
-- Preservation of mindustry floating-point math semantics is not guaranteed. (i.e. "fast math" is always enabled.)
+- Preservation of mindustry floating-point math semantics is not guaranteed.
 - Error messages may be inaccurate or misleading.
 - The compiler does not check or enforce the 1000 instruction mlog limit or the 500 jump instruction limit.
 
@@ -88,7 +94,6 @@ See [FEATURES.md](doc/FEATURES.md).
 - get rid of "lying in intrinsic type hints to generate type stubs"
 - disallow accessing constant builtins in store context
 - avoid per-alias definitions in generated stub, mainly for functions with docstrings
-- more optimization
 - world instructions
 - **Better errors**
 - Config file?

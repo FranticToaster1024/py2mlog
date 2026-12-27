@@ -11,4 +11,4 @@ class ALIAS:
 
 
 # set this to 0 if optimizer is buggy or something
-DEFAULT_OPTIMIZER_ITERATIONS = 10
+DEFAULT_OPTIMIZER_MAX_ITERATIONS = 10

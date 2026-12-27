@@ -3,6 +3,7 @@ from time import perf_counter
 
 from py2mlog.mlog.instruction import MlogItem
 from py2mlog.optimizer.passes import ALL_PASSES
+from py2mlog.optimizer.utils import run_opt_passes
 
 logger = logging.getLogger(__name__)
 
@@ -16,14 +17,12 @@ def optimize(
 
     changed = False
     for i in range(iterations):
-        for pass_ in ALL_PASSES:
-            instrs, _changed = pass_(instrs)
-            if _changed:
-                changed = True
+        instrs, changed = run_opt_passes(instrs, ALL_PASSES)
 
         if not changed:
             logger.debug(
-                "Ended optimizer on iteration #%s (no change in iteration).", i
+                "Ended optimizer on iteration #%s (no change in iteration).",
+                i + 1,
             )
             break
 

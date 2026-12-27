@@ -596,7 +596,9 @@ def test_snippet(
 
     assert (
         generate_mlog(
-            optimize(parsed_src, iterations=config.DEFAULT_OPTIMIZER_ITERATIONS)
+            optimize(
+                parsed_src, iterations=config.DEFAULT_OPTIMIZER_MAX_ITERATIONS
+            )
         )
         == expected_str
     )

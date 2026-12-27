@@ -13,7 +13,7 @@ def compile_src_to_mlog(
     src: str,
     /,
     *,
-    optimizer_iterations: int = config.DEFAULT_OPTIMIZER_ITERATIONS,
+    optimizer_iterations: int = config.DEFAULT_OPTIMIZER_MAX_ITERATIONS,
 ) -> str:
     emitter = Emitter()
     Compiler(src, ast.parse(src), emitter).compile()

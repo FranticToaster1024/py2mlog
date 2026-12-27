@@ -35,7 +35,7 @@ def _remove_unreachable_code(instrs: Instructions) -> tuple[Instructions, bool]:
 
     # removing unreachable code only removes, doesn't modify
     # so checking len should be ok
-    return (tuple(new_instrs), len(instrs) == len(new_instrs))
+    return (tuple(new_instrs), len(instrs) != len(new_instrs))
 
 
 @_add_opt_func
