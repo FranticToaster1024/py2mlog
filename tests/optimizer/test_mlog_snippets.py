@@ -276,32 +276,55 @@ OPTIMIZER_SNIPPET_TESTCASES = [
     ),
     pytest.param(
         """
-        # l3 so that dead code elimination
+        # l3, l6, l7 so that dead code elimination
         # doesn't delete the jump always
         read x cell1 0
         jump l3 equal x true
+        jump l6 equal x true
+        jump l7 equal x true
+
 
         jump l1 equal x true
-
-        noop
+            noop
         l1:
         jump l2 always
-        l3:
-        noop
+            l3:
+            noop
         l2:
+        noop
+
+
+        jump l4 always
+            l6:
+            noop
+        l4:
+        jump l5 always
+            l7:
+            noop
+        l5:
         noop
         """,
         """
         read x cell1 0
         jump l3 equal x 1
+        jump l6 equal x 1
+        jump l7 equal x 1
 
         jump l2 equal x 1
-
-        noop
+            noop
         jump l2 always
-        l3:
-        noop
+            l3:
+            noop
         l2:
+        noop
+
+        jump l5 always
+            l6:
+            noop
+        jump l5 always
+            l7:
+            noop
+        l5:
         noop
         """,
         id="unconditional-jump-threading",
