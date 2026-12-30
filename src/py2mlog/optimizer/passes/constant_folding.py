@@ -250,10 +250,15 @@ def _try_fold_op(
 
         return MlogBoolLiteral(False)
 
-    if len(args) == 1:
-        if num_op is None:
-            return None
-        return _apply_num_op(num_op, *args)
+    # len(args) is unreliable
+    if len(args) == 1 and num_op is None:
+        return None
+
+    if num_op is not None:
+        try:
+            return _apply_num_op(num_op, args[0])
+        except TypeError:
+            pass
 
     a, b = args
 
