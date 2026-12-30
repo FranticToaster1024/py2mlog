@@ -79,9 +79,15 @@ class CompilerError(Exception):
         super().__init__(self._format_message())
 
     def _format_message(self) -> str:
-        description = _ERR_DESCRIPTIONS.get(
-            self.error, f"MISSING ERROR DESCRIPTION FOR ERROR TYPE {self.error}"
-        ).format(**self.format_args)
+        description = (
+            _ERR_DESCRIPTIONS.get(
+                self.error,
+                f"MISSING ERROR DESCRIPTION FOR ERROR TYPE {self.error}",
+            )
+            .format(**self.format_args)
+            .rstrip(".")
+            + "."
+        )
 
         message = f"{description}\n"
 

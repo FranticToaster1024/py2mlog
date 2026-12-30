@@ -1056,22 +1056,11 @@ class Compiler:
             raise CompilerError(
                 CompilerErrorType.BAD_CALL,
                 src_loc,
-                err="Called 'mlog_raw' with non string-literal.",
+                err="Called 'mlog_raw' with non string-literal",
             )
 
         try:
             parsed_mlog = parse_mlog(func_call.args[0].value, src_loc)
-        except CompilerError as e:
-            if e.error is not CompilerErrorType.SYNTAX:
-                raise e from None
-            raise CompilerError(
-                CompilerErrorType.BAD_CALL,
-                None,
-                err=f"While compiling 'mlog_raw' call:\n{e!s}",
-            ) from None
-
-        # something something DRY
-        try:
             self.emitter.emit_items(parsed_mlog)
         except CompilerError as e:
             if e.error is not CompilerErrorType.INTERNAL:

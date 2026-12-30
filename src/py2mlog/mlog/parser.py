@@ -50,14 +50,16 @@ def _str_to_arg(s: str) -> MlogExpr:
 
 
 def _tokenize_mlog(
-    src: str, src_loc: SourceLocation
-) -> list[tuple[list[str], SourceLocation]]:
-    _lineno = src_loc.line_no
-    _start_col_offset = src_loc.start_col
-    del src_loc
+    src: str, src_loc: SourceLocation | None
+) -> list[tuple[list[str], SourceLocation | None]]:
+    _lineno = src_loc.line_no if src_loc is not None else -99999
+    _start_col_offset = src_loc.start_col if src_loc is not None else -99999
     _this_line_start_idx = 0
 
-    def _get_src_loc() -> SourceLocation:
+    def _get_src_loc() -> SourceLocation | None:
+        if src_loc is None:
+            return None
+
         _curr_line: list[str] = []
 
         i = _this_line_start_idx
@@ -79,7 +81,7 @@ def _tokenize_mlog(
 
     _curr_src_loc = _get_src_loc()
 
-    lines: list[tuple[list[str], SourceLocation]] = []
+    lines: list[tuple[list[str], SourceLocation | None]] = []
     curr_tokens: list[str] = []
     expect_new_tok = False
 
@@ -170,7 +172,7 @@ def _tokenize_mlog(
     return lines
 
 
-def parse_mlog(src: str, _src_loc: SourceLocation) -> list[MlogItem]:
+def parse_mlog(src: str, _src_loc: SourceLocation | None) -> list[MlogItem]:
     mlog_items: list[MlogItem] = []
 
     for (firstword, *tokens), src_loc in _tokenize_mlog(src, _src_loc):
@@ -219,9 +221,6 @@ def parse_mlog(src: str, _src_loc: SourceLocation) -> list[MlogItem]:
 
                 else:
                     subop_index = param_order.index(ParamType.SUBOPERATION)
-                    if subop_index >= len(tokens):
-                        continue
-
                     try:
                         if _subop == subop_type(tokens[subop_index]):
                             subop = _subop
@@ -262,6 +261,9 @@ def parse_mlog(src: str, _src_loc: SourceLocation) -> list[MlogItem]:
                 args.append(_str_to_arg(token))
 
         else:
+            if len(tokens) > len(param_order):
+                del tokens[len(param_order) :]
+
             if len(tokens) != len(param_order):
                 raise CompilerError(
                     CompilerErrorType.SYNTAX,
