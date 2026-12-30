@@ -391,3 +391,34 @@ def _jump_threading(instrs: Instructions) -> tuple[Instructions, bool]:
             changed = True
 
     return (tuple(e for e in new_instrs if e is not None), changed)
+
+
+@_add_opt_func
+def _replace_select_always(instrs: Instructions) -> tuple[Instructions, bool]:
+    new_instrs: list[MlogItem] = list(instrs)
+    changed = False
+
+    for i, instr in enumerate(instrs):
+        # select a always _ _ d _
+        # ->
+        # set a d
+        if (
+            isinstance(instr, Instruction)
+            and instr.type is InstructionType.SELECT
+            and instr.suboperation is ConditionOpSuboperation.ALWAYS
+        ):
+            # note that in 'select always',
+            # args is a 2 element tuple, not 5
+            # i.e.
+            # select a always _ _ d _
+            # has args=(a, d)
+            # see src/py2mlog/mlog/param_map.py
+            new_instrs[i] = dataclasses.replace(
+                instr,
+                type=InstructionType.SET,
+                suboperation=None,
+                selectable_args=(),
+            )
+            changed = True
+
+    return (tuple(new_instrs), changed)

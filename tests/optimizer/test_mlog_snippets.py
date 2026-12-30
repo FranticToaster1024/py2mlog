@@ -356,6 +356,8 @@ OPTIMIZER_SNIPPET_TESTCASES = [
             print x
         select x greaterThan 10 20 1 2
             print x
+        select x always 10 20 1 2
+            print x
         printflush message1
 
 
@@ -382,7 +384,7 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         print 1
         printflush message1
 
-        print "212"
+        print "2121"
         printflush message1
 
         print 10
