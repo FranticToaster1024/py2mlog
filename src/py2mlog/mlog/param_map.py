@@ -36,6 +36,7 @@ PARAM_MAP: dict[
             ParamType.FILLER,
             ParamType.FILLER,
             ParamType.VAR,
+            ParamType.FILLER,
         ),
         (
             ConditionOpSuboperation.EQUAL,

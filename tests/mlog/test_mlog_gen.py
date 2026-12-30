@@ -271,7 +271,7 @@ _test_generate_mlog_testcases = [
                 "op min result4 a b",
                 "op cos result5 a",
                 "select result6 notEqual x false a b",
-                "select result7 always _ _ c",
+                "select result7 always _ _ c _",
                 "lookup item result8 0",
                 "lookup block result9 i",
                 "packcolor result10 1 g b 0",
