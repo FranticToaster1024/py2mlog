@@ -345,6 +345,8 @@ OPTIMIZER_SNIPPET_TESTCASES = [
             print x
         op equal x "foo" @copper
             print x
+        op strictEqual x 10 10
+            print x
         printflush message1
 
 
@@ -377,6 +379,7 @@ OPTIMIZER_SNIPPET_TESTCASES = [
         print x
         op equal x "foo" @copper
         print x
+        print 1
         printflush message1
 
         print "212"

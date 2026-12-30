@@ -6,6 +6,7 @@ from ctypes import c_int64
 from decimal import ROUND_HALF_UP, Decimal
 from typing import cast
 
+from py2mlog.compiler.error import CompilerError, CompilerErrorType
 from py2mlog.mlog.instruction import Instruction, MlogItem
 from py2mlog.mlog.instruction_types import InstructionType
 from py2mlog.mlog.mlog_expressions import (
@@ -116,8 +117,7 @@ _NUM_OP_MAP: dict[OperationSuboperation, _NumOp] = {
     OperationSuboperation.LESS_THAN_OR_EQ: operator.le,
     OperationSuboperation.GREATER_THAN: operator.gt,
     OperationSuboperation.GREATER_THAN_OR_EQ: operator.ge,
-    # TODO: strictEqual
-    # OperationSuboperation.STRICT_EQUAL
+    OperationSuboperation.STRICT_EQUAL: operator.eq,
     # bitwise ops
     OperationSuboperation.BITSHIFT_LEFT: lambda a, b: (
         # java bounds the shift count i think
@@ -203,15 +203,68 @@ type _ObjOp = (
     | Callable[[MlogLiteral, MlogLiteral], _ObjOpReturnValue]
 )
 _OBJ_OP_MAP: dict[OperationSuboperation, _ObjOp | None] = {
-    # TODO: equal and notEqual
+    # TODO: equal, notEqual, strictEqual
     # for accuracy reasons, keys must be present even if not implemented
     OperationSuboperation.EQUAL: None,
     OperationSuboperation.NOT_EQUAL: None,
+    OperationSuboperation.STRICT_EQUAL: None,
 }
 
 
 def _apply_obj_op(op: _ObjOp, *args: MlogLiteral):
     return op(*args)
+
+
+# https://github.com/Anuken/Mindustry/blob/19a0f40d44514f4802a8b79770456e7e32e34da0/core/src/mindustry/logic/LExecutor.java#L863
+def _try_fold_op(
+    subop: OperationSuboperation, args: list[MlogLiteral]
+) -> MlogExpr | None:
+    """
+    Returns None if unable to fold the operation,
+    otherwise returns the folded result as MlogExpr.
+    """
+    num_op = _NUM_OP_MAP.get(subop)
+    obj_op = _OBJ_OP_MAP.get(subop, ...)
+
+    if subop is OperationSuboperation.STRICT_EQUAL:
+        if obj_op is ...:
+            raise CompilerError(
+                CompilerErrorType.INTERNAL,
+                None,
+                err="Op obj op missing for strictEqual",
+            )
+
+        a, b = args
+        if _is_obj(a) != _is_obj(b):
+            return MlogBoolLiteral(False)
+
+        if _is_obj(a):
+            if obj_op is None:
+                return None
+            return _apply_obj_op(obj_op, a, b)
+
+        if not _is_obj(a):
+            if num_op is None:
+                return None
+            return _apply_num_op(num_op, a, b)
+
+        return MlogBoolLiteral(False)
+
+    if len(args) == 1:
+        if num_op is None:
+            return None
+        return _apply_num_op(num_op, *args)
+
+    a, b = args
+
+    if obj_op is not ... and _is_obj(a) and _is_obj(b):
+        if obj_op is None:
+            return None
+        return _apply_obj_op(obj_op, a, b)
+
+    if num_op is None:
+        return None
+    return _apply_num_op(num_op, a, b)
 
 
 @_add_opt_func
@@ -234,34 +287,22 @@ def _op_fold_constants(instrs: Instructions) -> tuple[Instructions, bool]:
         args = cast("list[MlogLiteral]", args)
 
         try:
-            # https://github.com/Anuken/Mindustry/blob/19a0f40d44514f4802a8b79770456e7e32e34da0/core/src/mindustry/logic/LExecutor.java#L863
-
-            if len(args) == 1:
-                num_op = _NUM_OP_MAP.get(instr.suboperation)
-                if num_op is None:
-                    continue
-                result = _apply_num_op(num_op, *args)
-            else:
-                a, b = args
-
-                obj_op = _OBJ_OP_MAP.get(instr.suboperation, ...)
-                if obj_op is not ... and _is_obj(a) and _is_obj(b):
-                    if obj_op is None:
-                        continue
-                    result = _apply_obj_op(obj_op, a, b)
-                else:
-                    num_op = _NUM_OP_MAP.get(instr.suboperation)
-                    if num_op is None:
-                        continue
-                    result = _apply_num_op(num_op, a, b)
+            result = _try_fold_op(instr.suboperation, args)
 
         except (ZeroDivisionError, OverflowError, ValueError):
             # some of them can probably be replaced with null
             # but whatever, these are edge cases anyway
             continue
 
-        new_instrs[i] = Instruction(
-            InstructionType.SET, None, (), (instr.args[0], result)
+        if result is None:
+            continue
+
+        new_instrs[i] = dataclasses.replace(
+            instr,
+            type=InstructionType.SET,
+            suboperation=None,
+            selectable_args=(),
+            args=(instr.args[0], result),
         )
         changed = True
 
@@ -282,8 +323,7 @@ _NUM_COND_OP_MAP: dict[ConditionOpSuboperation, _NumCondOp] = {
     ConditionOpSuboperation.LESS_THAN_OR_EQ: operator.le,
     ConditionOpSuboperation.GREATER_THAN: operator.gt,
     ConditionOpSuboperation.GREATER_THAN_OR_EQ: operator.ge,
-    # TODO: strictEqual
-    # ConditionOpSuboperation.STRICT_EQUAL
+    ConditionOpSuboperation.STRICT_EQUAL: operator.eq,
     ConditionOpSuboperation.ALWAYS: lambda _a, _b: True,
 }
 
@@ -295,10 +335,11 @@ def _apply_num_cond_op(op: _NumCondOp, *args: MlogLiteral) -> bool:
 type _ObjCondOpReturnValue = bool
 type _ObjCondOp = Callable[[MlogLiteral, MlogLiteral], _ObjCondOpReturnValue]
 _OBJ_COND_OP_MAP: dict[ConditionOpSuboperation, _ObjCondOp | None] = {
-    # TODO: equal and notEqual
+    # TODO: equal, notEqual, strictEqual
     # for accuracy reasons, keys must be present even if not implemented
     ConditionOpSuboperation.EQUAL: None,
     ConditionOpSuboperation.NOT_EQUAL: None,
+    ConditionOpSuboperation.STRICT_EQUAL: None,
 }
 
 
@@ -306,6 +347,7 @@ def _apply_obj_cond_op(op: _ObjCondOp, *args: MlogLiteral):
     return op(*args)
 
 
+# https://github.com/Anuken/Mindustry/blob/40da0047a1b78bd11d384ca5ea82e5722b84e0b5/core/src/mindustry/logic/ConditionOp.java#L31
 def _try_fold_cond_op(
     subop: ConditionOpSuboperation, a: MlogLiteral, b: MlogLiteral
 ) -> bool | None:
@@ -313,18 +355,40 @@ def _try_fold_cond_op(
     Returns None if unable to fold the condition,
     otherwise returns the folded result as MlogBoolLiteral.
     """
-    # https://github.com/Anuken/Mindustry/blob/40da0047a1b78bd11d384ca5ea82e5722b84e0b5/core/src/mindustry/logic/ConditionOp.java#L31
-
+    num_cond_op = _NUM_COND_OP_MAP.get(subop)
     obj_cond_op = _OBJ_COND_OP_MAP.get(subop, ...)
+
+    if subop is ConditionOpSuboperation.STRICT_EQUAL:
+        if obj_cond_op is ...:
+            raise CompilerError(
+                CompilerErrorType.INTERNAL,
+                None,
+                err="Op obj op missing for strictEqual",
+            )
+
+        if _is_obj(a) != _is_obj(b):
+            return False
+
+        if _is_obj(a):
+            if obj_cond_op is None:
+                return None
+            return _apply_obj_cond_op(obj_cond_op, a, b)
+
+        if not _is_obj(a):
+            if num_cond_op is None:
+                return None
+            return _apply_num_cond_op(num_cond_op, a, b)
+
+        return False
+
     if obj_cond_op is not ... and _is_obj(a) and _is_obj(b):
         if obj_cond_op is None:
             return None
         return _apply_obj_cond_op(obj_cond_op, a, b)
 
-    num_op = _NUM_COND_OP_MAP.get(subop)
-    if num_op is None:
+    if num_cond_op is None:
         return None
-    return _apply_num_cond_op(num_op, a, b)
+    return _apply_num_cond_op(num_cond_op, a, b)
 
 
 @_add_opt_func
